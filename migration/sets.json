@@ -1,0 +1,12 @@
+{
+  "shared": ["ERRLOGR", "AUDLOGR", "GETNUM", "GLPOST", "INVPOST"],
+  "sets": {
+    "payroll": { "title": "Payroll", "programs": ["EMPMNT", "PAYCALC", "PAYREG"] },
+    "ledger": { "title": "Ledger and sales", "programs": ["GLSUM", "GLTRIAL", "SLSCOM", "SLSSUM"] },
+    "purchasing": { "title": "Purchase to payment", "programs": ["INVREO", "POCRT", "PORCV", "POLATE", "APMTCH", "APPAY", "VNDLST"] },
+    "stock": { "title": "Stock and items", "programs": ["INVCNT", "INVTRF", "INVVAL", "ITMMNT", "ITMPRC"] },
+    "orders": { "title": "Order to invoice", "programs": ["ORDIMP", "ITMVAL", "PRCCALC", "ORDPRC", "CRDCHKR", "ORDRLS", "ORDALC", "INVALOC", "ORDSHP", "ORDINV", "TAXCALC", "DATEDUE", "CUSTBAL", "ORDCNL", "ORDINQ", "ORDSTS", "ORDPRG"] },
+    "customers": { "title": "Customers and receivables", "programs": ["CUSTMNT", "CUSTINQ", "CUSTLST", "CUSTAGE", "CUSTSTM", "ARPAYP", "ARDUNN"] },
+    "drivers": { "title": "Menu and batch drivers", "programs": ["MAINMNU", "NITEJOB", "MTHEND"] }
+  }
+}
