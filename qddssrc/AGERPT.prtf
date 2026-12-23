@@ -1,0 +1,22 @@
+     A* AGERPT - Receivables aging
+     A          R AGEHDR                    SKIPB(3)
+     A                                     2'Receivables aging'
+     A                                    60DATE
+     A                                      EDTCDE(Y)
+     A                                    75'Page'
+     A                                    80PAGNBR
+     A                                      SPACEA(2)
+     A                                     2'Customer'
+     A                                    13'Name'
+     A                                    46'Current'
+     A                                    64'To 30'
+     A                                    82'To 60'
+     A                                   100'Over 60'
+     A                                      SPACEA(1)
+     A          R AGELIN                    SPACEB(1)
+     A            RACUST         7S 0      2EDTCDE(Z)
+     A            RANAME        30A       13
+     A            RACUR         11S 2     46EDTCDE(J)
+     A            RA30          11S 2     64EDTCDE(J)
+     A            RA60          11S 2     82EDTCDE(J)
+     A            RA90          11S 2    100EDTCDE(J)

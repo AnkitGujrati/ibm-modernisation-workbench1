@@ -1,0 +1,8 @@
+     A* PRCTBL - Customer type discounts
+     A                                      UNIQUE
+     A          R PRCREC                    TEXT('Customer type discounts')
+     A            PTTYPE         1A         TEXT('Customer type')
+     A            PTCLAS         3A         TEXT('Item class')
+     A            PTPCT          5P 2       TEXT('Discount percent')
+     A          K PTTYPE
+     A          K PTCLAS

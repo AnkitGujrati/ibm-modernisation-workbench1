@@ -1,0 +1,4 @@
+     A* CUSTML1 - Customers by region
+     A          R CUSTREC                   PFILE(CUSTMAST)
+     A          K CMREGN
+     A          K CMCUST

@@ -1,0 +1,5 @@
+     A* POHDRL1 - Purchase orders by vendor
+     A          R POHDRR                    PFILE(POHDR)
+     A          K PHVEND
+     A          K PHWHSE
+     A          K PHDATE

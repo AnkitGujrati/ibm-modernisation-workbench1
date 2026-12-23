@@ -1,0 +1,11 @@
+     A* EMPMAST - Employee master
+     A                                      UNIQUE
+     A          R EMPREC                    TEXT('Employee master')
+     A            EMEMPN         7P 0       TEXT('Employee number')
+     A            EMNAME        30A         TEXT('Employee name')
+     A            EMDEPT         3A         TEXT('Department')
+     A            EMRATE         7P 2       TEXT('Hourly rate')
+     A            EMSTAT         1A         TEXT('Status A L')
+     A            EMTYPE         1A         TEXT('Type S H')
+     A            EMSAL          9P 2       TEXT('Yearly salary')
+     A          K EMEMPN

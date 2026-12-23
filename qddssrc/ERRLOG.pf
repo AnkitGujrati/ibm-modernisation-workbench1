@@ -1,0 +1,7 @@
+     A* ERRLOG - Error log
+     A          R ERRREC                    TEXT('Error log')
+     A            ELPGM         10A         TEXT('Program')
+     A            ELCODE         3A         TEXT('Error code')
+     A            ELTEXT        50A         TEXT('Error text')
+     A            ELDATE          L         TEXT('Date')
+     A            ELTIME          T         TEXT('Time')

@@ -1,0 +1,20 @@
+     A* REORPT - Reorder list
+     A          R REOHDR                    SKIPB(3)
+     A                                     2'Reorder list'
+     A                                    60DATE
+     A                                      EDTCDE(Y)
+     A                                    75'Page'
+     A                                    80PAGNBR
+     A                                      SPACEA(2)
+     A                                     2'Item number'
+     A                                    20'Warehouse'
+     A                                    32'Main vendor'
+     A                                    46'Quantity'
+     A                                    57'PO number'
+     A                                      SPACEA(1)
+     A          R REOLIN                    SPACEB(1)
+     A            IBITEM        15A        2
+     A            IBWHSE         3A       20
+     A            IMVEND         5S 0     32EDTCDE(Z)
+     A            RRQTY          7S 0     46EDTCDE(L)
+     A            RRPONO         7S 0     57EDTCDE(Z)

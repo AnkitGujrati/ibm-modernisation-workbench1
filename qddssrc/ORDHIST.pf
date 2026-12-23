@@ -1,0 +1,7 @@
+     A* ORDHIST - Archived orders
+     A          R HISTREC                   TEXT('Archived orders')
+     A            HHORDN         7P 0       TEXT('Order number')
+     A            HHCUST         7P 0       TEXT('Customer number')
+     A            HHTOTL        11P 2       TEXT('Order total')
+     A            HHSTAT         1A         TEXT('Last status')
+     A            HHLINS         5P 0       TEXT('Number of lines')

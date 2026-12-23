@@ -1,0 +1,20 @@
+     A* LATRPT - Late purchase orders
+     A          R LATHDR                    SKIPB(3)
+     A                                     2'Late purchase orders'
+     A                                    60DATE
+     A                                      EDTCDE(Y)
+     A                                    75'Page'
+     A                                    80PAGNBR
+     A                                      SPACEA(2)
+     A                                     2'Purchase order'
+     A                                    19'Vendor name'
+     A                                    52'Due date'
+     A                                    65'Order total'
+     A                                      SPACEA(1)
+     A          R LATLIN                    SPACEB(1)
+     A            PHPONO         7S 0      2EDTCDE(Z)
+     A            VMNAME        30A       19
+     A            PHDUE          8S 0     52EDTWRD('    -  -  ')
+     A            PHTOTL        11S 2     65EDTCDE(J)
+     A          R LATNON                    SPACEB(2)
+     A                                     2'No late purchase orders'

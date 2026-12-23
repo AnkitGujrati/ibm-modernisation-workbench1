@@ -1,0 +1,10 @@
+/* CHGPRCC - Command CHGITMPRC: change the prices of an item class */
+             PGM        PARM(&CLASS &PCT)
+             DCL        VAR(&CLASS) TYPE(*CHAR) LEN(3)
+             DCL        VAR(&PCT) TYPE(*DEC) LEN(5 2)
+             DCL        VAR(&COUNT) TYPE(*DEC) LEN(7 0)
+             DCL        VAR(&COUNTA) TYPE(*CHAR) LEN(7)
+             CALL       PGM(ITMPRC) PARM(&CLASS &PCT &COUNT)
+             CHGVAR     VAR(&COUNTA) VALUE(&COUNT)
+             SNDPGMMSG  MSG('Items changed:' *BCAT &COUNTA)
+             ENDPGM

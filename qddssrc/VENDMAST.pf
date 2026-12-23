@@ -1,0 +1,8 @@
+     A* VENDMAST - Vendor master
+     A                                      UNIQUE
+     A          R VENDREC                   TEXT('Vendor master')
+     A            VMVEND         5P 0       TEXT('Vendor number')
+     A            VMNAME        30A         TEXT('Vendor name')
+     A            VMSTAT         1A         TEXT('Status A H')
+     A            VMBAL         11P 2       TEXT('Amount owed')
+     A          K VMVEND

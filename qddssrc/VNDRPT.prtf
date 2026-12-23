@@ -1,0 +1,21 @@
+     A* VNDRPT - Vendor listing
+     A          R VNDHDR                    SKIPB(3)
+     A                                     2'Vendor listing'
+     A                                    60DATE
+     A                                      EDTCDE(Y)
+     A                                    75'Page'
+     A                                    80PAGNBR
+     A                                      SPACEA(2)
+     A                                     2'Vendor number'
+     A                                    18'Vendor name'
+     A                                    51'Status'
+     A                                    60'Amount owed'
+     A                                      SPACEA(1)
+     A          R VNDLIN                    SPACEB(1)
+     A            VMVEND         5S 0      2EDTCDE(Z)
+     A            VMNAME        30A       18
+     A            VMSTAT         1A       51
+     A            VMBAL         11S 2     60EDTCDE(J)
+     A          R VNDTOT                    SPACEB(2)
+     A                                     2'Total owed'
+     A            RNTOT         13S 2     14EDTCDE(J)

@@ -1,0 +1,12 @@
+/* ADDSCHED - Job schedule: run once to add the entries */
+             PGM
+             ADDJOBSCDE JOB(NITEJOB) CMD(CALL PGM(NITEJOBC)) +
+                          FRQ(*WEEKLY) SCDDATE(*NONE) SCDDAY(*MON +
+                          *TUE *WED *THU *FRI) SCDTIME(220000)
+             ADDJOBSCDE JOB(MTHEND) CMD(CALL PGM(MTHENDC)) +
+                          FRQ(*MONTHLY) SCDDATE(*MONTHSTR) +
+                          SCDTIME(040000)
+             ADDJOBSCDE JOB(APPAY) CMD(CALL PGM(APPAYC)) +
+                          FRQ(*WEEKLY) SCDDATE(*NONE) SCDDAY(*FRI) +
+                          SCDTIME(180000)
+             ENDPGM

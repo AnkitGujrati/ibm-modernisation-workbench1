@@ -1,0 +1,27 @@
+     A* PAYRPT - Payroll register
+     A          R REGHDR                    SKIPB(3)
+     A                                     2'Payroll register'
+     A                                    60DATE
+     A                                      EDTCDE(Y)
+     A                                    75'Page'
+     A                                    80PAGNBR
+     A                                      SPACEA(2)
+     A                                     2'Employee number'
+     A                                    20'Employee name'
+     A                                    53'Gross pay'
+     A                                    69'Tax'
+     A                                    85'Net pay'
+     A                                      SPACEA(1)
+     A          R REGLIN                    SPACEB(1)
+     A            PYEMPN         7S 0      2EDTCDE(Z)
+     A            EMNAME        30A       20
+     A            PYGROS         9S 2     53EDTCDE(J)
+     A            PYTAX          9S 2     69EDTCDE(J)
+     A            PYNET          9S 2     85EDTCDE(J)
+     A          R REGTOT                    SPACEB(2)
+     A                                     2'Gross'
+     A            RPGROS        11S 2      9EDTCDE(J)
+     A                                    27'Tax'
+     A            RPTAX         11S 2     32EDTCDE(J)
+     A                                    50'Net'
+     A            RPNET         11S 2     55EDTCDE(J)

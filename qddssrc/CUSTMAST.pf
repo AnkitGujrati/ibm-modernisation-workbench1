@@ -1,0 +1,14 @@
+     A* CUSTMAST - Customer master
+     A                                      UNIQUE
+     A          R CUSTREC                   TEXT('Customer master')
+     A            CMCUST         7P 0       TEXT('Customer number')
+     A            CMNAME        30A         TEXT('Customer name')
+     A            CMTYPE         1A         TEXT('Customer type')
+     A            CMSTAT         1A         TEXT('Status A H C')
+     A            CMCRLM        11P 2       TEXT('Credit limit')
+     A            CMBAL         11P 2       TEXT('Open balance')
+     A            CMREGN         3A         TEXT('Sales region')
+     A            CMTERM         3P 0       TEXT('Payment days')
+     A            CMSLSP         5P 0       TEXT('Salesperson')
+     A            CMCHGD          L         TEXT('Last changed')
+     A          K CMCUST

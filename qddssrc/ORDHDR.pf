@@ -1,0 +1,11 @@
+     A* ORDHDR - Order header
+     A                                      UNIQUE
+     A          R ORDHDRR                   TEXT('Order header')
+     A            OHORDN         7P 0       TEXT('Order number')
+     A            OHCUST         7P 0       TEXT('Customer number')
+     A            OHSTAT         1A         TEXT('Status O P H A B S I X')
+     A            OHDATE         8P 0       TEXT('Order date yyyymmdd')
+     A            OHTOTL        11P 2       TEXT('Order total')
+     A            OHWHSE         3A         TEXT('Warehouse')
+     A            OHSLSP         5P 0       TEXT('Salesperson')
+     A          K OHORDN

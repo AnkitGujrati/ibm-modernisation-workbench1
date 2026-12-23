@@ -1,0 +1,6 @@
+/* STRORDAPP - Start the order management application for a user */
+             PGM
+             ADDLIBLE   LIB(ORDDTA) POSITION(*LAST)
+             MONMSG     MSGID(CPF2103)
+             CALL       PGM(MAINMNU)
+             ENDPGM

@@ -1,0 +1,11 @@
+     A* INVBAL - Stock balance
+     A                                      UNIQUE
+     A          R INVBALR                   TEXT('Stock balance')
+     A            IBITEM        15A         TEXT('Item number')
+     A            IBWHSE         3A         TEXT('Warehouse')
+     A            IBOHND         9P 0       TEXT('On hand')
+     A            IBALOC         9P 0       TEXT('Allocated')
+     A            IBONOR         9P 0       TEXT('On order')
+     A            IBLCNT         8P 0       TEXT('Last count yyyymmdd')
+     A          K IBITEM
+     A          K IBWHSE

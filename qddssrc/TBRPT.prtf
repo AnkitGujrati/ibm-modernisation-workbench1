@@ -1,0 +1,21 @@
+     A* TBRPT - Trial balance
+     A          R TBHDR                     SKIPB(3)
+     A                                     2'Trial balance'
+     A                                    60DATE
+     A                                      EDTCDE(Y)
+     A                                    75'Page'
+     A                                    80PAGNBR
+     A                                      SPACEA(2)
+     A                                     2'Account number'
+     A                                    19'Account name'
+     A                                    52'Balance'
+     A                                      SPACEA(1)
+     A          R TBLIN                     SPACEB(1)
+     A            GBACCT         6S 0      2EDTCDE(Z)
+     A            GANAME        30A       19
+     A            GBAMT         13S 2     52EDTCDE(J)
+     A          R TBTOT                     SPACEB(2)
+     A                                     2'Debit'
+     A            RBDEB         15S 2      9EDTCDE(J)
+     A                                    33'Credit'
+     A            RBCRD         15S 2     41EDTCDE(J)

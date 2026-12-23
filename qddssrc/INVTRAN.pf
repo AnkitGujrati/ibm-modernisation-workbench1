@@ -1,0 +1,8 @@
+     A* INVTRAN - Stock movements
+     A          R INVTRANR                  TEXT('Stock movements')
+     A            ITITEM        15A         TEXT('Item number')
+     A            ITWHSE         3A         TEXT('Warehouse')
+     A            ITTYPE         1A         TEXT('Type R S A T')
+     A            ITQTY          7P 0       TEXT('Quantity')
+     A            ITREF          7P 0       TEXT('Reference number')
+     A            ITDATE         8P 0       TEXT('Date yyyymmdd')

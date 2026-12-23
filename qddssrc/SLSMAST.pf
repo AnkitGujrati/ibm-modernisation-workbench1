@@ -1,0 +1,8 @@
+     A* SLSMAST - Salespeople
+     A                                      UNIQUE
+     A          R SLSREC                    TEXT('Salespeople')
+     A            SMSLSP         5P 0       TEXT('Salesperson')
+     A            SMNAME        30A         TEXT('Name')
+     A            SMRATE         5P 2       TEXT('Commission percent')
+     A            SMYTD         11P 2       TEXT('Commission this year')
+     A          K SMSLSP

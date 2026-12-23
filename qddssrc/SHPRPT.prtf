@@ -1,0 +1,21 @@
+     A* SHPRPT - Shipment note
+     A          R SHPHDR                    SKIPB(3)
+     A                                     2'Shipment note'
+     A                                    60DATE
+     A                                      EDTCDE(Y)
+     A                                    75'Page'
+     A                                    80PAGNBR
+     A                                      SPACEA(2)
+     A                                     2'Order number'
+     A            OHORDN         7S 0     16EDTCDE(Z)
+     A                                    26'Customer number'
+     A            OHCUST         7S 0     43EDTCDE(Z)
+     A                                      SPACEA(2)
+     A                                     2'Line number'
+     A                                    16'Item number'
+     A                                    34'Quantity shipped'
+     A                                      SPACEA(1)
+     A          R SHPLIN                    SPACEB(1)
+     A            ODLINE         3S 0      2EDTCDE(Z)
+     A            ODITEM        15A       16
+     A            ODQSHP         7S 0     34EDTCDE(L)

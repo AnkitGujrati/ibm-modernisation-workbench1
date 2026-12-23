@@ -1,0 +1,7 @@
+     A* ORDRPT - Released orders
+     A          R RPTLINE                   SPACEB(1)
+     A            OHORDN         7S 0      2EDTCDE(Z)
+     A            OHDATE         8S 0     17EDTWRD('    -  -  ')
+     A            OHCUST         7S 0     30EDTCDE(Z)
+     A            CMNAME        30A       48
+     A            OHTOTL        11S 2     81EDTCDE(J)

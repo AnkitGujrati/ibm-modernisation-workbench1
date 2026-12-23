@@ -1,0 +1,7 @@
+     A* PAYHIST - Pay history
+     A          R PAYREC                    TEXT('Pay history')
+     A            PYEMPN         7P 0       TEXT('Employee number')
+     A            PYWEEK         6P 0       TEXT('Week yyyyww')
+     A            PYGROS         9P 2       TEXT('Gross pay')
+     A            PYTAX          9P 2       TEXT('Tax')
+     A            PYNET          9P 2       TEXT('Net pay')

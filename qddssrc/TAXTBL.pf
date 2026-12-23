@@ -1,0 +1,8 @@
+     A* TAXTBL - Sales tax rates
+     A                                      UNIQUE
+     A          R TAXREC                    TEXT('Sales tax rates')
+     A            TXREGN         3A         TEXT('Region')
+     A            TXRATE         5P 3       TEXT('Tax percent')
+     A            TXEXMP         1A         TEXT('Exempt Y N')
+     A            TXCAP          9P 2       TEXT('Most tax per invoice')
+     A          K TXREGN

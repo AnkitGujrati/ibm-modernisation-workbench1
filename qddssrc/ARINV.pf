@@ -1,0 +1,13 @@
+     A* ARINV - Customer invoices
+     A                                      UNIQUE
+     A          R ARINVR                    TEXT('Customer invoices')
+     A            AIINVN         7P 0       TEXT('Invoice number')
+     A            AICUST         7P 0       TEXT('Customer number')
+     A            AIORDN         7P 0       TEXT('Order number')
+     A            AIDATE         8P 0       TEXT('Invoice date')
+     A            AIDUE          8P 0       TEXT('Due date')
+     A            AIAMT         11P 2       TEXT('Invoice amount')
+     A            AIPAID        11P 2       TEXT('Paid so far')
+     A            AISTAT         1A         TEXT('Status O C')
+     A            AIDUNL         1P 0       TEXT('Reminder level')
+     A          K AIINVN

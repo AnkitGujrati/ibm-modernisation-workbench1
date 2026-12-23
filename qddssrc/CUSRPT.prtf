@@ -1,0 +1,28 @@
+     A* CUSRPT - Customer listing
+     A          R CUSHDR                    SKIPB(3)
+     A                                     2'Customer listing'
+     A                                    60DATE
+     A                                      EDTCDE(Y)
+     A                                    75'Page'
+     A                                    80PAGNBR
+     A                                      SPACEA(2)
+     A                                     2'Customer number'
+     A                                    20'Customer name'
+     A                                    53'Sales region'
+     A                                    68'Status'
+     A                                    77'Open balance'
+     A                                      SPACEA(1)
+     A          R CUSLIN                    SPACEB(1)
+     A            CMCUST         7S 0      2EDTCDE(Z)
+     A            CMNAME        30A       20
+     A            CMREGN         3A       53
+     A            CMSTAT         1A       68
+     A            CMBAL         11S 2     77EDTCDE(J)
+     A          R CUSRGN                    SPACEB(2)
+     A                                     2'Region'
+     A            RCREGN         3A       10
+     A                                    16'Region total'
+     A            RCRTOT        13S 2     30EDTCDE(J)
+     A          R CUSTOT                    SPACEB(2)
+     A                                     2'Total'
+     A            RCTOT         13S 2      9EDTCDE(J)

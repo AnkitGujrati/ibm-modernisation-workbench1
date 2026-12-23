@@ -1,0 +1,37 @@
+     A* CUSINQD - Customer inquiry
+     A                                      DSPSIZ(24 80 *DS3)
+     A                                      INDARA
+     A                                      PRINT
+     A                                      CA03(03 'Exit')
+     A                                      CA06(06 'Orders')
+     A                                      CA07(07 'Statement')
+     A          R CUSPMT
+     A                                  1 32'Customer inquiry'
+     A                                      DSPATR(HI)
+     A                                  4  5'Customer number'
+     A            QCUST          7Y 0B  4 25EDTCDE(Z)
+     A                                 23  2'F3=Exit'
+     A                                      COLOR(BLU)
+     A            QMSG          50A  O 24  2
+     A          R CUSDTL
+     A                                  1 32'Customer details'
+     A                                      DSPATR(HI)
+     A                                  4  5'Customer number'
+     A            CMCUST         7S 0O  4 25EDTCDE(Z)
+     A                                  5  5'Name'
+     A            CMNAME        30A  O  5 25
+     A                                  6  5'Type'
+     A            CMTYPE         1A  O  6 25
+     A                                  7  5'Status'
+     A            CMSTAT         1A  O  7 25
+     A                                  9  5'Credit limit'
+     A            CMCRLM        11S 2O  9 25EDTCDE(J)
+     A                                 10  5'Open balance'
+     A            CMBAL         11S 2O 10 25EDTCDE(J)
+     A                                 11  5'Credit left'
+     A            QAVAIL        11S 2O 11 25EDTCDE(J)
+     A                                 12  5'Credit check'
+     A            QCRED         14A  O 12 25
+     A                                 23  2'F3=Exit   F6=Orders   F7=Statement'
+     A                                      COLOR(BLU)
+     A            QMSG          50A  O 24  2

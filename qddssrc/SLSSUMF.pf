@@ -1,0 +1,11 @@
+     A* SLSSUMF - Sales summary
+     A                                      UNIQUE
+     A          R SLSSUMR                   TEXT('Sales summary')
+     A            SSPERD         6P 0       TEXT('Period yyyymm')
+     A            SSREGN         3A         TEXT('Region')
+     A            SSCLAS         3A         TEXT('Item class')
+     A            SSQTY          9P 0       TEXT('Quantity')
+     A            SSAMT         13P 2       TEXT('Sales amount')
+     A          K SSPERD
+     A          K SSREGN
+     A          K SSCLAS

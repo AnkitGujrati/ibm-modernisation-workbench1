@@ -1,0 +1,8 @@
+     A* AUDITLOG - Audit log
+     A          R AUDREC                    TEXT('Audit log')
+     A            ALCUST         7P 0       TEXT('Record key')
+     A            ALOLD         11P 2       TEXT('Old value')
+     A            ALNEW         11P 2       TEXT('New value')
+     A            ALDATE          L         TEXT('Date')
+     A            ALACTN        10A         TEXT('Action')
+     A            ALUSER        10A         TEXT('User')

@@ -1,0 +1,12 @@
+     A* ORDSTG - Staged web orders
+     A                                      UNIQUE
+     A          R STGREC                    TEXT('Staged web orders')
+     A            SGREF         12A         TEXT('Web reference')
+     A            SGLINE         3P 0       TEXT('Web line number')
+     A            SGCUST         7P 0       TEXT('Customer number')
+     A            SGITEM        15A         TEXT('Item number')
+     A            SGQTY          7P 0       TEXT('Quantity')
+     A            SGWHSE         3A         TEXT('Warehouse')
+     A            SGSTAT         1A         TEXT('Status N P E')
+     A          K SGREF
+     A          K SGLINE

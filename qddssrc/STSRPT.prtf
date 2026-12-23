@@ -1,0 +1,16 @@
+     A* STSRPT - Orders by status
+     A          R STSHDR                    SKIPB(3)
+     A                                     2'Orders by status'
+     A                                    60DATE
+     A                                      EDTCDE(Y)
+     A                                    75'Page'
+     A                                    80PAGNBR
+     A                                      SPACEA(2)
+     A                                     2'Status'
+     A                                    11'Orders'
+     A                                    21'Value'
+     A                                      SPACEA(1)
+     A          R STSLIN                    SPACEB(1)
+     A            RSSTAT         1A        2
+     A            RSCNT          7S 0     11EDTCDE(Z)
+     A            RSAMT         13S 2     21EDTCDE(J)

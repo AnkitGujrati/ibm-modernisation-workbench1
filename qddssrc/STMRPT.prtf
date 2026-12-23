@@ -1,0 +1,30 @@
+     A* STMRPT - Statement of account
+     A          R STMHDR                    SKIPB(3)
+     A                                     2'Statement of account'
+     A                                    60DATE
+     A                                      EDTCDE(Y)
+     A                                    75'Page'
+     A                                    80PAGNBR
+     A                                      SPACEA(2)
+     A                                     2'Customer number'
+     A            CMCUST         7S 0     19EDTCDE(Z)
+     A                                    29'Customer name'
+     A            CMNAME        30A       44
+     A                                      SPACEA(2)
+     A                                     2'Invoice number'
+     A                                    19'Invoice date'
+     A                                    34'Due date'
+     A                                    47'Invoice amount'
+     A                                    65'Open amount'
+     A                                    83'Note'
+     A                                      SPACEA(1)
+     A          R STMLIN                    SPACEB(1)
+     A            AIINVN         7S 0      2EDTCDE(Z)
+     A            AIDATE         8S 0     19EDTWRD('    -  -  ')
+     A            AIDUE          8S 0     34EDTWRD('    -  -  ')
+     A            AIAMT         11S 2     47EDTCDE(J)
+     A            RSOPEN        11S 2     65EDTCDE(J)
+     A            RSNOTE         7A       83
+     A          R STMTOT                    SPACEB(2)
+     A                                     2'Total open'
+     A            RSTOTL        11S 2     14EDTCDE(J)

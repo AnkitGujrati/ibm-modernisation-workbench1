@@ -1,0 +1,5 @@
+     A* ARINVL1 - Invoices by customer, oldest first
+     A          R ARINVR                    PFILE(ARINV)
+     A          K AICUST
+     A          K AIDATE
+     A          K AIINVN

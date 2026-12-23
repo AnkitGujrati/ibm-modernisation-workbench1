@@ -1,0 +1,95 @@
+**FREE
+// PROTOS - Prototypes of the shared programs, for new or changed programs.
+// The existing programs declare their own prototypes and do not copy this member.
+
+dcl-pr AUDLOGR extpgm('AUDLOGR');
+  pKey packed(7:0) const;
+  pAction char(10) const;
+end-pr;
+
+dcl-pr CRDCHKR extpgm('CRDCHKR');
+  PCUST packed(7:0);
+  PAMT packed(11:2);
+  POK char(1);
+end-pr;
+
+dcl-pr CUSTBAL extpgm('CUSTBAL');
+  PCUST packed(7:0);
+  PAMT packed(11:2);
+end-pr;
+
+dcl-pr DATEDUE extpgm('DATEDUE');
+  pFrom packed(8:0);
+  pDays packed(3:0);
+  pDue packed(8:0);
+end-pr;
+
+dcl-pr ERRLOGR extpgm('ERRLOGR');
+  pProgram char(10) const;
+  pCode char(3) const;
+  pText char(50) const;
+end-pr;
+
+dcl-pr GETNUM extpgm('GETNUM');
+  PTYPE char(3);
+  PNUM packed(7:0);
+end-pr;
+
+dcl-pr GLPOST extpgm('GLPOST');
+  PACCT packed(6:0);
+  PAMT packed(11:2);
+  PSRC char(3);
+  PREF packed(7:0);
+end-pr;
+
+dcl-pr INVALOC extpgm('INVALOC');
+  PITEM char(15);
+  PWHSE char(3);
+  PQTY packed(7:0);
+  POK char(1);
+end-pr;
+
+dcl-pr INVPOST extpgm('INVPOST');
+  PITEM char(15);
+  PWHSE char(3);
+  PTYPE char(1);
+  PQTY packed(7:0);
+  PREF packed(7:0);
+  PRTN char(2);
+end-pr;
+
+dcl-pr ITMVAL extpgm('ITMVAL');
+  pItem char(15) const;
+  pOk char(1);
+end-pr;
+
+dcl-pr ORDCNL extpgm('ORDCNL');
+  PORDNO packed(7:0);
+  PRTNCD char(2);
+end-pr;
+
+dcl-pr ORDPRC extpgm('ORDPRC');
+  PORDNO packed(7:0);
+  PRTNCD char(2);
+end-pr;
+
+dcl-pr POCRT extpgm('POCRT');
+  pVendor packed(5:0) const;
+  pWhse char(3) const;
+  pItem char(15) const;
+  pQty packed(7:0) const;
+  pPoNumber packed(7:0);
+end-pr;
+
+dcl-pr PRCCALC extpgm('PRCCALC');
+  pCust packed(7:0) const;
+  pItem char(15) const;
+  pQty packed(7:0) const;
+  pPrice packed(9:2);
+end-pr;
+
+dcl-pr TAXCALC extpgm('TAXCALC');
+  PREGN char(3);
+  PAMT packed(11:2);
+  PTAX packed(11:2);
+end-pr;

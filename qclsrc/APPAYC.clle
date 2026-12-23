@@ -1,0 +1,8 @@
+/* APPAYC - Weekly vendor payments; the cash limit is in data area APCASH */
+             PGM
+             DCL        VAR(&LIMIT) TYPE(*DEC) LEN(11 2)
+             ADDLIBLE   LIB(ORDDTA) POSITION(*LAST)
+             MONMSG     MSGID(CPF2103)
+             RTVDTAARA  DTAARA(APCASH) RTNVAR(&LIMIT)
+             CALL       PGM(APPAY) PARM(&LIMIT)
+             ENDPGM

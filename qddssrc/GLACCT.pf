@@ -1,0 +1,7 @@
+     A* GLACCT - Ledger accounts
+     A                                      UNIQUE
+     A          R GLACCTR                   TEXT('Ledger accounts')
+     A            GAACCT         6P 0       TEXT('Account number')
+     A            GANAME        30A         TEXT('Account name')
+     A            GASTAT         1A         TEXT('Status A C')
+     A          K GAACCT

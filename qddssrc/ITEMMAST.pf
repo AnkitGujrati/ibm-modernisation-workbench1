@@ -1,0 +1,13 @@
+     A* ITEMMAST - Item master
+     A                                      UNIQUE
+     A          R ITEMREC                   TEXT('Item master')
+     A            IMITEM        15A         TEXT('Item number')
+     A            IMDESC        30A         TEXT('Description')
+     A            IMPRICE        9P 2       TEXT('List price')
+     A            IMCOST         9P 2       TEXT('Unit cost')
+     A            IMCLAS         3A         TEXT('Item class')
+     A            IMSTAT         1A         TEXT('Status A I')
+     A            IMVEND         5P 0       TEXT('Main vendor')
+     A            IMROP          7P 0       TEXT('Reorder point')
+     A            IMROQ          7P 0       TEXT('Reorder quantity')
+     A          K IMITEM

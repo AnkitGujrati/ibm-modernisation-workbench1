@@ -1,0 +1,25 @@
+     A* MENUD - Main menu
+     A                                      DSPSIZ(24 80 *DS3)
+     A                                      INDARA
+     A                                      PRINT
+     A                                      CA03(03 'Exit')
+     A          R MENU
+     A                                  1 32'Order management'
+     A                                      DSPATR(HI)
+     A                                  4 10'1. Customer inquiry'
+     A                                  5 10'2. Customer maintenance'
+     A                                  6 10'3. Item maintenance'
+     A                                  7 10'4. Employee maintenance'
+     A                                  8 10'5. Ship an order'
+     A                                  9 10'6. Customer listing'
+     A                                 10 10'7. Vendor listing'
+     A                                 11 10'8. Late purchase orders'
+     A                                 12 10'9. Post stock counts'
+     A                                 13 10'10. Weekly payroll'
+     A                                 16  5'Option'
+     A            MOPT           2Y 0B 16 33EDTCDE(Z)
+     A                                 17  5'Order number or week'
+     A            MNUM           7Y 0B 17 33EDTCDE(Z)
+     A                                 23  2'F3=Exit'
+     A                                      COLOR(BLU)
+     A            MMSG          50A  O 24  2

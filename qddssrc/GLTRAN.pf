@@ -1,0 +1,7 @@
+     A* GLTRAN - Ledger transactions
+     A          R GLTRANR                   TEXT('Ledger transactions')
+     A            GTACCT         6P 0       TEXT('Account number')
+     A            GTDATE         8P 0       TEXT('Posting date')
+     A            GTAMT         11P 2       TEXT('Amount debit plus')
+     A            GTSRC          3A         TEXT('Source')
+     A            GTREF          7P 0       TEXT('Reference number')

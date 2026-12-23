@@ -1,0 +1,17 @@
+     A* VALRPT - Stock valuation
+     A          R VALHDR                    SKIPB(3)
+     A                                     2'Stock valuation'
+     A                                    60DATE
+     A                                      EDTCDE(Y)
+     A                                    75'Page'
+     A                                    80PAGNBR
+     A                                      SPACEA(2)
+     A                                     2'Class'
+     A                                    10'Value'
+     A                                      SPACEA(1)
+     A          R VALLIN                    SPACEB(1)
+     A            RVCLAS         3A        2
+     A            RVAMT         13S 2     10EDTCDE(J)
+     A          R VALTOT                    SPACEB(2)
+     A                                     2'Total'
+     A            RVTOT         15S 2      9EDTCDE(J)

@@ -1,0 +1,12 @@
+/* MTHENDC - Month-end closing: started by the job scheduler on day 1 */
+             PGM
+             MONMSG     MSGID(CPF0000) EXEC(GOTO CMDLBL(FAILED))
+             ADDLIBLE   LIB(ORDDTA) POSITION(*LAST)
+             MONMSG     MSGID(CPF2103)
+             CALL       PGM(MTHEND)
+             SNDPGMMSG  MSG('Month end finished') TOMSGQ(*SYSOPR)
+             RETURN
+ FAILED:     SNDPGMMSG  MSG('Month end failed, see the job log') +
+                          TOMSGQ(*SYSOPR)
+             MONMSG     MSGID(CPF0000)
+             ENDPGM

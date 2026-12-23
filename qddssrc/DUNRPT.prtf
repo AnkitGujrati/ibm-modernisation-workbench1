@@ -1,0 +1,8 @@
+     A* DUNRPT - Payment reminders
+     A          R DUNLTR                    SPACEB(1)
+     A            CMCUST         7S 0      2EDTCDE(Z)
+     A            CMNAME        30A       20
+     A            AIINVN         7S 0     53EDTCDE(Z)
+     A            AIAMT         11S 2     70EDTCDE(J)
+     A            RDDAYS         5S 0     88EDTCDE(Z)
+     A            RDLEVL         1S 0    100EDTCDE(Z)

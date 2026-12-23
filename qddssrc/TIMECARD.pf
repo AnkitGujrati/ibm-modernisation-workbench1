@@ -1,0 +1,10 @@
+     A* TIMECARD - Time cards
+     A                                      UNIQUE
+     A          R TIMEREC                   TEXT('Time cards')
+     A            TCEMPN         7P 0       TEXT('Employee number')
+     A            TCWEEK         6P 0       TEXT('Week yyyyww')
+     A            TCHRS          5P 2       TEXT('Normal hours')
+     A            TCOT           5P 2       TEXT('Overtime hours')
+     A            TCSTAT         1A         TEXT('Status N A P E')
+     A          K TCWEEK
+     A          K TCEMPN

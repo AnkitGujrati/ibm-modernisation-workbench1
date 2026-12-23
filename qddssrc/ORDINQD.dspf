@@ -1,0 +1,35 @@
+     A* ORDINQD - Order inquiry list
+     A                                      DSPSIZ(24 80 *DS3)
+     A                                      INDARA
+     A                                      PRINT
+     A                                      CA03(03 'Exit')
+     A                                      CA05(05 'Refresh')
+     A          R ORDSFL                    SFL
+     A            SOPT           1A  B  8  3VALUES(' ' '4')
+     A            SORDN          7S 0O  8  8EDTCDE(Z)
+     A            SDATE          8S 0O  8 20EDTWRD('    -  -  ')
+     A            SSTAT          1A  O  8 35
+     A            STOTL         11S 2O  8 42EDTCDE(J)
+     A          R ORDCTL                    SFLCTL(ORDSFL)
+     A                                      SFLSIZ(0501)
+     A                                      SFLPAG(0012)
+     A                                      OVERLAY
+     A  31                                  SFLDSP
+     A N32                                  SFLDSPCTL
+     A  32                                  SFLCLR
+     A  31                                  SFLEND(*MORE)
+     A                                  1 30'Orders of a customer'
+     A                                      DSPATR(HI)
+     A                                  3  3'Customer'
+     A            CMCUST         7S 0O  3 14EDTCDE(Z)
+     A            CMNAME        30A  O  3 24
+     A                                  5  3'Type 4 to cancel an order'
+     A                                  7  2'Opt'
+     A                                  7  8'Order'
+     A                                  7 20'Date'
+     A                                  7 33'Status'
+     A                                  7 50'Total'
+     A          R ORDFTR
+     A                                 23  2'F3=Exit   F5=Refresh'
+     A                                      COLOR(BLU)
+     A            SMSG          50A  O 24  2

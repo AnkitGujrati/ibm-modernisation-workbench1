@@ -1,0 +1,12 @@
+     A* ORDDTL - Order lines
+     A                                      UNIQUE
+     A          R ORDDTLR                   TEXT('Order lines')
+     A            ODORDN         7P 0       TEXT('Order number')
+     A            ODLINE         3P 0       TEXT('Line number')
+     A            ODITEM        15A         TEXT('Item number')
+     A            ODQTY          7P 0       TEXT('Quantity ordered')
+     A            ODQSHP         7P 0       TEXT('Quantity shipped')
+     A            ODPRIC         9P 2       TEXT('Unit price')
+     A            ODALOC         1A         TEXT('Allocated Y N')
+     A          K ODORDN
+     A          K ODLINE

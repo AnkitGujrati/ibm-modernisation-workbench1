@@ -1,0 +1,18 @@
+     A* COMRPT - Sales commission
+     A          R COMHDR                    SKIPB(3)
+     A                                     2'Sales commission'
+     A                                    60DATE
+     A                                      EDTCDE(Y)
+     A                                    75'Page'
+     A                                    80PAGNBR
+     A                                      SPACEA(2)
+     A                                     2'Salesperson'
+     A                                    16'Name'
+     A                                    49'Sales'
+     A                                    67'Commission'
+     A                                      SPACEA(1)
+     A          R COMLIN                    SPACEB(1)
+     A            SMSLSP         5S 0      2EDTCDE(Z)
+     A            SMNAME        30A       16
+     A            RMSALE        11S 2     49EDTCDE(J)
+     A            RMCOMM         9S 2     67EDTCDE(J)

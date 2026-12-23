@@ -1,0 +1,4 @@
+     A* ORDHDRL1 - Orders by customer
+     A          R ORDHDRR                   PFILE(ORDHDR)
+     A          K OHCUST
+     A          K OHORDN

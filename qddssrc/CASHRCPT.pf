@@ -1,0 +1,9 @@
+     A* CASHRCPT - Customer payments
+     A                                      UNIQUE
+     A          R CASHREC                   TEXT('Customer payments')
+     A            CRRCPT         7P 0       TEXT('Receipt number')
+     A            CRCUST         7P 0       TEXT('Customer number')
+     A            CRAMT         11P 2       TEXT('Amount received')
+     A            CRUNAP        11P 2       TEXT('Not yet applied')
+     A            CRSTAT         1A         TEXT('Status N P')
+     A          K CRRCPT

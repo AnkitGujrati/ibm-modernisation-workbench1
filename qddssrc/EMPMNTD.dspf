@@ -1,0 +1,30 @@
+     A* EMPMNTD - Employee maintenance
+     A                                      DSPSIZ(24 80 *DS3)
+     A                                      INDARA
+     A                                      PRINT
+     A                                      CA03(03 'Exit')
+     A                                      CA12(12 'Cancel')
+     A          R EMPPMT
+     A                                  1 30'Employee maintenance'
+     A                                      DSPATR(HI)
+     A                                  4  5'Employee number'
+     A            SEMPN          7Y 0B  4 25EDTCDE(Z)
+     A                                 23  2'F3=Exit'
+     A                                      COLOR(BLU)
+     A            SMSG          50A  O 24  2
+     A          R EMPDTL
+     A                                  1 32'Change employee'
+     A                                      DSPATR(HI)
+     A                                  4  5'Employee number'
+     A            EMEMPN         7S 0O  4 25EDTCDE(Z)
+     A                                  5  5'Name'
+     A            EMNAME        30A  O  5 25
+     A                                  7  5'Department'
+     A            SDEPT          3A  B  7 25
+     A                                  8  5'Hourly rate'
+     A            SRATE          7Y 2B  8 25EDTCDE(J)
+     A                                  9  5'Status (A L)'
+     A            SESTS          1A  B  9 25
+     A                                 23  2'F3=Exit   F12=Cancel'
+     A                                      COLOR(BLU)
+     A            SMSG          50A  O 24  2

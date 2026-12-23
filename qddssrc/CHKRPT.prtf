@@ -1,0 +1,6 @@
+     A* CHKRPT - Vendor payments
+     A          R CHKLIN                    SPACEB(1)
+     A            RKCHEK         7S 0      2EDTCDE(Z)
+     A            VMNAME        30A       12
+     A            VIINVN        10A       45
+     A            VIAMT         11S 2     65EDTCDE(J)

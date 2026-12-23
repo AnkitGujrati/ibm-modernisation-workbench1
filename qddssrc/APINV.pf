@@ -1,0 +1,12 @@
+     A* APINV - Vendor invoices
+     A                                      UNIQUE
+     A          R APINVR                    TEXT('Vendor invoices')
+     A            VIVEND         5P 0       TEXT('Vendor number')
+     A            VIINVN        10A         TEXT('Vendor invoice no')
+     A            VIPONO         7P 0       TEXT('Purchase order')
+     A            VIAMT         11P 2       TEXT('Invoice amount')
+     A            VIDUE          8P 0       TEXT('Due date')
+     A            VISTAT         1A         TEXT('Status N A D E P')
+     A            VIPAID        11P 2       TEXT('Paid amount')
+     A          K VIVEND
+     A          K VIINVN

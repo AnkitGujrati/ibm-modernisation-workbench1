@@ -1,0 +1,7 @@
+     A* PRCHIST - Price change history
+     A          R PRCHREC                   TEXT('Price change history')
+     A            PXITEM        15A         TEXT('Item number')
+     A            PXOLD          9P 2       TEXT('Old price')
+     A            PXNEW          9P 2       TEXT('New price')
+     A            PXDATE          L         TEXT('Date changed')
+     A            PXUSER        10A         TEXT('Changed by')

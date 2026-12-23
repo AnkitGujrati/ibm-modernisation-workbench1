@@ -1,0 +1,11 @@
+     A* POHDR - Purchase order header
+     A                                      UNIQUE
+     A          R POHDRR                    TEXT('Purchase order header')
+     A            PHPONO         7P 0       TEXT('Purchase order')
+     A            PHVEND         5P 0       TEXT('Vendor number')
+     A            PHWHSE         3A         TEXT('Warehouse')
+     A            PHDATE         8P 0       TEXT('Order date')
+     A            PHDUE          8P 0       TEXT('Due date')
+     A            PHSTAT         1A         TEXT('Status O R')
+     A            PHTOTL        11P 2       TEXT('Order total')
+     A          K PHPONO

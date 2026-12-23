@@ -1,0 +1,12 @@
+/* RCVPOC - Command RCVPO: receive goods on a purchase order line */
+             PGM        PARM(&PONO &LINE &QTY)
+             DCL        VAR(&PONO) TYPE(*DEC) LEN(7 0)
+             DCL        VAR(&LINE) TYPE(*DEC) LEN(3 0)
+             DCL        VAR(&QTY) TYPE(*DEC) LEN(7 0)
+             DCL        VAR(&RTN) TYPE(*CHAR) LEN(2)
+             CALL       PGM(PORCV) PARM(&PONO &LINE &QTY &RTN)
+             IF         COND(&RTN *EQ '00') THEN(SNDPGMMSG +
+                          MSG('Goods received'))
+             ELSE       CMD(SNDPGMMSG MSG('Receipt refused, code' +
+                          *BCAT &RTN))
+             ENDPGM

@@ -1,0 +1,6 @@
+     A* NUMCTL - Next numbers
+     A                                      UNIQUE
+     A          R NUMREC                    TEXT('Next numbers')
+     A            NCTYPE         3A         TEXT('Document type')
+     A            NCNEXT         7P 0       TEXT('Next number')
+     A          K NCTYPE

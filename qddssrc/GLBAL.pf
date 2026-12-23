@@ -1,0 +1,8 @@
+     A* GLBAL - Ledger balances
+     A                                      UNIQUE
+     A          R GLBALR                    TEXT('Ledger balances')
+     A            GBACCT         6P 0       TEXT('Account number')
+     A            GBPERD         6P 0       TEXT('Period yyyymm')
+     A            GBAMT         13P 2       TEXT('Balance')
+     A          K GBACCT
+     A          K GBPERD

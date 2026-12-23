@@ -1,0 +1,20 @@
+     A* CNTRPT - Stock count differences
+     A          R CNTHDR                    SKIPB(3)
+     A                                     2'Stock count differences'
+     A                                    60DATE
+     A                                      EDTCDE(Y)
+     A                                    75'Page'
+     A                                    80PAGNBR
+     A                                      SPACEA(2)
+     A                                     2'Item number'
+     A                                    20'Warehouse'
+     A                                    32'Counted quantity'
+     A                                    51'Difference'
+     A                                    64'Status'
+     A                                      SPACEA(1)
+     A          R CNTLIN                    SPACEB(1)
+     A            CTITEM        15A        2
+     A            CTWHSE         3A       20
+     A            CTQTY          7S 0     32EDTCDE(L)
+     A            RTDIFF         9S 0     51EDTCDE(L)
+     A            CTSTAT         1A       64

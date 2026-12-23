@@ -1,0 +1,7 @@
+     A* WHSMAST - Warehouses
+     A                                      UNIQUE
+     A          R WHSREC                    TEXT('Warehouses')
+     A            WMWHSE         3A         TEXT('Warehouse')
+     A            WMNAME        30A         TEXT('Warehouse name')
+     A            WMSTAT         1A         TEXT('Status A C')
+     A          K WMWHSE

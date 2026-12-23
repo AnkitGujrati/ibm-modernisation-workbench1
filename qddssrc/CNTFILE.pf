@@ -1,0 +1,8 @@
+     A* CNTFILE - Stock counts
+     A          R CNTREC                    TEXT('Stock counts')
+     A            CTITEM        15A         TEXT('Item number')
+     A            CTWHSE         3A         TEXT('Warehouse')
+     A            CTQTY          7P 0       TEXT('Counted quantity')
+     A            CTSTAT         1A         TEXT('Status N P R E')
+     A          K CTITEM
+     A          K CTWHSE

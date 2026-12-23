@@ -1,0 +1,12 @@
+/* NITEJOBC - Nightly batch: started by the job scheduler at 22:00 */
+             PGM
+             MONMSG     MSGID(CPF0000) EXEC(GOTO CMDLBL(FAILED))
+             ADDLIBLE   LIB(ORDDTA) POSITION(*LAST)
+             MONMSG     MSGID(CPF2103)
+             CALL       PGM(NITEJOB)
+             SNDPGMMSG  MSG('Nightly batch finished') TOMSGQ(*SYSOPR)
+             RETURN
+ FAILED:     SNDPGMMSG  MSG('Nightly batch failed, see the job log') +
+                          TOMSGQ(*SYSOPR)
+             MONMSG     MSGID(CPF0000)
+             ENDPGM
