@@ -47,6 +47,6 @@ The analyzer in `tools/analyzer` is the same engine as the RPG IV program analyz
 | `node tools/analyzer/cli.js run PAYCALC <folder> <yyyymmdd> <week>` | Runs the RPG source itself on CSV tables |
 | `node --test tools/analyzer/run.test.js` | The emulator against results worked out by hand |
 
-GitHub runs all of them on every push (`.github/workflows/migration-checks.yml`).
+GitHub runs the Maven tests, the comparison and the emulator checks on every push (`.github/workflows/migration-checks.yml`).
 
 `tools/analyzer/run.js` is a small RPG emulator written from the language rules. It executes the original source of fixed-format batch programs and stops at any operation it does not know. It is not IBM's compiler, so agreement with it is good evidence for the calculations and postings of PAYCALC, PAYREG and GLPOST, not final proof. EMPMNT (a screen program) and AUDLOGR are covered by tests with hand-worked results only. Locks, output buffering, page overflow and compile options are outside it; it assumes the default `TRUNCNBR(*YES)`. For that, export the same tables from an IBM i before and after a real run and compare.

@@ -4,7 +4,6 @@ import com.workbench.payroll.model.Employee;
 import com.workbench.payroll.repository.EmployeeRepository;
 import com.workbench.payroll.repository.UnitOfWork;
 import java.math.BigDecimal;
-import java.util.Locale;
 import java.util.function.Function;
 
 public class EmployeeMaintenanceService implements EmployeeMaintenance {
@@ -92,9 +91,17 @@ public class EmployeeMaintenanceService implements EmployeeMaintenance {
 
     /**
      * EMPMNT-R07: SDEPT and SESTS have no CHECK(LC) on screen EMPMNTD, so typed letters arrive as capitals. A value
-     * that was left as shown is not typed, so small letters already in the table stay.
+     * that was left as shown is not typed, so small letters already in the table stay. Letter by letter, because a
+     * capital must take the same room on the screen: a letter without such a capital stays as it is.
      */
     private static String asTyped(String entered, String shown) {
-        return entered.equals(shown) ? shown : entered.toUpperCase(Locale.ROOT);
+        if (entered.equals(shown)) {
+            return shown;
+        }
+        StringBuilder capitals = new StringBuilder(entered.length());
+        for (char letter : entered.toCharArray()) {
+            capitals.append(Character.toUpperCase(letter));
+        }
+        return capitals.toString();
     }
 }

@@ -245,6 +245,14 @@ public class EmployeeMaintenanceServiceTest extends EveryStore {
                 db.allTimeCards());
     }
 
+    /** A one-character field cannot take a capital of two letters (sharp s would become SS): the letter stays. */
+    @Test
+    public void aLetterWithoutAOneCharacterCapitalStays() {
+        db.add(anna("HR", "10.00", "A"));
+        assertEquals(EmployeeMaintenanceResult.UPDATED, save(1, "a\u00dfb", "10.00", "\u00df"));
+        assertEquals(List.of(anna("A\u00dfB", "10.00", "\u00df")), db.allEmployees());
+    }
+
     /** Only typing makes capitals: small letters already in the table, left as shown (L32, L34), are saved unchanged. */
     @Test
     public void smallLettersAlreadyInTheTableStayWhenNotTyped() {

@@ -150,6 +150,7 @@ const cmds = {
     const file = (dirs, cls) => { const k = dirs + cls; if (!src.has(k)) { let hit = null; (function w(d) { if (!fs.existsSync(d)) return; for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) w(p); else if (f === cls + '.java') hit = fs.readFileSync(p, 'utf8'); } })(path.join(ROOT, 'java', s.key, dirs)); src.set(k, hit); } return src.get(k); };
     const has = (dirs, ref) => { const [c, m] = String(ref).split('#'), t = file(dirs, c); return !!t && !!m && new RegExp('\\b' + m.replace(/\W/g, '') + '\\s*\\(').test(t); };
     for (const r of rules) { const d = dec[r.id]; if (!d) { bad.push(r.id + ': no decision'); continue; } if (d.decision === 'drop') continue; const t = by.get(r.id); if (!t) { bad.push(r.id + ': not traced'); continue; } if (!(t.java || []).length) bad.push(r.id + ': no Java method'); if (!(t.tests || []).length) bad.push(r.id + ': no test'); for (const j of t.java || []) if (!has('src/main', j)) bad.push(r.id + ': Java method not found: ' + j); for (const j of t.tests || []) if (!has('src/test', j)) bad.push(r.id + ': test not found: ' + j); }
+    tr.filter(t => t.deferred).forEach(t => console.log('NOT COMPLETE ' + t.rule + ': ' + t.deferred));
     bad.forEach(b => console.log('WRONG ' + b)); console.log(rules.length + ' rules checked\nRESULT: ' + (bad.length ? 'FAIL' : 'PASS')); process.exitCode = bad.length ? 1 : 0;
   },
   status(name) {
