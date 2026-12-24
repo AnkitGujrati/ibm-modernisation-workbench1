@@ -13,7 +13,6 @@ import com.workbench.payroll.repository.LedgerTransactionRepository;
 import com.workbench.payroll.repository.PayHistoryRepository;
 import com.workbench.payroll.repository.TimeCardRepository;
 import com.workbench.payroll.repository.UnitOfWork;
-import com.workbench.payroll.repository.jdbc.ArrivalOrder;
 import com.workbench.payroll.repository.jdbc.JdbcAuditLogRepository;
 import com.workbench.payroll.repository.jdbc.JdbcEmployeeRepository;
 import com.workbench.payroll.repository.jdbc.JdbcLedgerAccountRepository;
@@ -21,6 +20,7 @@ import com.workbench.payroll.repository.jdbc.JdbcLedgerTransactionRepository;
 import com.workbench.payroll.repository.jdbc.JdbcPayHistoryRepository;
 import com.workbench.payroll.repository.jdbc.JdbcTimeCardRepository;
 import com.workbench.payroll.repository.jdbc.JdbcUnitOfWork;
+import com.workbench.payroll.repository.jdbc.SqlDialect;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
@@ -121,15 +121,15 @@ public class H2Tables implements PayrollTables {
         }
     }
 
-    @Override public EmployeeRepository employees() { return new JdbcEmployeeRepository(underTest); }
+    @Override public EmployeeRepository employees() { return new JdbcEmployeeRepository(underTest, SqlDialect.H2); }
 
-    @Override public TimeCardRepository timeCards() { return new JdbcTimeCardRepository(underTest); }
+    @Override public TimeCardRepository timeCards() { return new JdbcTimeCardRepository(underTest, SqlDialect.H2); }
 
     @Override public PayHistoryRepository payHistory() {
-        return new JdbcPayHistoryRepository(underTest, ArrivalOrder.H2);
+        return new JdbcPayHistoryRepository(underTest, SqlDialect.H2);
     }
 
-    @Override public LedgerAccountRepository accounts() { return new JdbcLedgerAccountRepository(underTest); }
+    @Override public LedgerAccountRepository accounts() { return new JdbcLedgerAccountRepository(underTest, SqlDialect.H2); }
 
     @Override public LedgerTransactionRepository ledger() { return new JdbcLedgerTransactionRepository(underTest); }
 

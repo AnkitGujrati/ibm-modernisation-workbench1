@@ -3,11 +3,16 @@ package com.workbench.payroll.repository;
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
 
+import com.workbench.payroll.model.AuditRecord;
 import com.workbench.payroll.model.Employee;
 import com.workbench.payroll.model.LedgerAccount;
 import com.workbench.payroll.model.PayRecord;
 import com.workbench.payroll.model.TimeCard;
 import com.workbench.payroll.model.TimeCardKey;
+import com.workbench.payroll.repository.jdbc.JdbcAuditLogRepository;
+import com.workbench.payroll.repository.jdbc.JdbcEmployeeRepository;
+import com.workbench.payroll.repository.jdbc.JdbcUnitOfWork;
+import com.workbench.payroll.repository.jdbc.SqlDialect;
 import com.workbench.payroll.service.AuditLogService;
 import com.workbench.payroll.service.EmployeeChange;
 import com.workbench.payroll.service.EmployeeMaintenanceResult;
@@ -55,6 +60,13 @@ public class H2LockingAndFailureTest {
     private EmployeeMaintenanceService maintenance() {
         return new EmployeeMaintenanceService(db.employees(),
                 new AuditLogService(db.auditLog(), Clock.systemDefaultZone(), "PAYCLERK"), db.unitOfWork());
+    }
+
+    /** The same service for a second user, who has a connection of his own. */
+    private EmployeeMaintenanceService secondUser() {
+        return new EmployeeMaintenanceService(new JdbcEmployeeRepository(db.otherJob(), SqlDialect.H2),
+                new AuditLogService(new JdbcAuditLogRepository(db.otherJob()), Clock.systemDefaultZone(), "SECOND"),
+                new JdbcUnitOfWork(db.otherJob()));
     }
 
     private void calculate(TimeCardRepository timeCards) {
@@ -114,6 +126,52 @@ public class H2LockingAndFailureTest {
         db.otherJob().rollback();
         db.otherJob().setAutoCommit(true);
         assertEquals("HR", db.allEmployees().get(0).department());
+    }
+
+    /**
+     * EMPMNT-R10: while user 1 has the change screen open (L37), CHAIN (L26) of user 2 waits and then fails; his
+     * screen never opens. Afterwards he sees the values of user 1: the limit is 12.00 * 1.20 = 14.40, so 14.40 is
+     * accepted, which it would not be from the old 10.00.
+     */
+    @Test
+    public void aSecondUserCannotOverwriteTheFirst() {
+        List<String> secondScreens = new ArrayList<>();
+        EmployeeMaintenanceResult first = maintenance().maintain(1, shown -> {
+            assertThrows(RepositoryException.class, () -> secondUser().maintain(1, seen -> {
+                secondScreens.add("opened");
+                return EmployeeChange.save("XX", ELEVEN, "L");
+            }));
+            return EmployeeChange.save("IT", new BigDecimal("12.00"), "A");
+        });
+        assertEquals(EmployeeMaintenanceResult.UPDATED, first);
+        assertEquals(List.of(), secondScreens);
+        assertEquals(new Employee(1, "EMPLOYEE 1", "IT", new BigDecimal("12.00"), "A", "H", ZERO),
+                db.allEmployees().get(0));
+        assertEquals(List.of("PAYCLERK"), db.allAuditLog().stream().map(AuditRecord::user).toList());
+
+        List<BigDecimal> seenRates = new ArrayList<>();
+        assertEquals(EmployeeMaintenanceResult.UPDATED, secondUser().maintain(1, seen -> {
+            seenRates.add(seen.hourlyRate());
+            return EmployeeChange.save(seen.department(), new BigDecimal("14.40"), seen.status());
+        }));
+        assertEquals(List.of(new BigDecimal("12.00")), seenRates);
+        assertEquals(List.of("PAYCLERK", "SECOND"), db.allAuditLog().stream().map(AuditRecord::user).toList());
+    }
+
+    /**
+     * PAYCALC L3 opens EMPMAST for input only (IF), so an open change screen does not hold up the pay run. The new
+     * rate is not written yet: 10 hours at the old 10.00 = 100.00.
+     */
+    @Test
+    public void payrollDoesNotWaitForAnOpenChangeScreen() {
+        db.add(new TimeCard(1, WEEK, TEN, ZERO, "A"));
+        secondUser().maintain(1, shown -> {
+            calculate(db.timeCards());
+            return EmployeeChange.save("HR", ELEVEN, "A");
+        });
+        BigDecimal hundred = new BigDecimal("100.00");
+        assertEquals(List.of(new PayRecord(1, WEEK, hundred, ZERO, hundred)), db.allPayHistory());
+        assertEquals(ELEVEN, db.allEmployees().get(0).hourlyRate());
     }
 
     /** PAYCALC-R14: each READ (L11, L26) of the update file locks the card, also one that is not paid. */

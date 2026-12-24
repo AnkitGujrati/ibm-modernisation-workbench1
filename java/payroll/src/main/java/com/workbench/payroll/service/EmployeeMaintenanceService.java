@@ -4,6 +4,7 @@ import com.workbench.payroll.model.Employee;
 import com.workbench.payroll.repository.EmployeeRepository;
 import com.workbench.payroll.repository.UnitOfWork;
 import java.math.BigDecimal;
+import java.util.Locale;
 import java.util.function.Function;
 
 public class EmployeeMaintenanceService implements EmployeeMaintenance {
@@ -78,11 +79,22 @@ public class EmployeeMaintenanceService implements EmployeeMaintenance {
     }
 
     private void save(Employee employee, EmployeeChange change) {
-        // EMPMNT-R07: saved as entered, without other checks, even when nothing changed.
-        employees.update(employee.withChanges(change.department(), change.hourlyRate(), change.status()));
+        // EMPMNT-R07: saved without other checks, even when nothing changed.
+        employees.update(employee.withChanges(
+                asTyped(change.department(), employee.department()),
+                change.hourlyRate(),
+                asTyped(change.status(), employee.status())));
         // EMPMNT-R08: only a changed rate is logged.
         if (change.hourlyRate().compareTo(employee.hourlyRate()) != 0) {
             auditLogger.log(employee.number(), RATE_CHANGED);
         }
+    }
+
+    /**
+     * EMPMNT-R07: SDEPT and SESTS have no CHECK(LC) on screen EMPMNTD, so typed letters arrive as capitals. A value
+     * that was left as shown is not typed, so small letters already in the table stay.
+     */
+    private static String asTyped(String entered, String shown) {
+        return entered.equals(shown) ? shown : entered.toUpperCase(Locale.ROOT);
     }
 }

@@ -51,7 +51,7 @@ public class PayRegisterService implements PayRegister {
         for (PayRecord payRecord : payRecords) {
             totals = totals.plusLosingHighDigits(payRecord);
         }
-        // PAYREG-R03: the heading shows the job date and not the week; when to repeat it is up to the printer.
+        // PAYREG-R03, in part: only the job date for the heading. Headings and pages: see PayRegisterPrinter.
         return new PayRegisterReport(jobDate, lines, totals);
     }
 

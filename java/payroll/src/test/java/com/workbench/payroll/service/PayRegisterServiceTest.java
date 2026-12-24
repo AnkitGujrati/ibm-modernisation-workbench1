@@ -174,6 +174,23 @@ public class PayRegisterServiceTest extends EveryStore {
         assertEquals(List.of(posting(600000, "9999998.99"), posting(100000, "-9999998.99")), db.allLedger());
     }
 
+    /**
+     * L21-L23: each total loses its own high digits (rule PAYREG-R08, exception). 101 rows:
+     * gross 101 * 9999999.99 = 1009999998.99 -> 9999998.99; tax 101 * 4999999.99 = 504999998.99 and
+     * net 101 * 5000000.00 = 505000000.00 both fit. The three postings then do not add up to zero.
+     */
+    @Test
+    public void whenOnlyTheGrossTotalIsTooLargeThePostingsDoNotBalance() {
+        openAccounts();
+        for (int i = 0; i < 101; i++) {
+            db.add(pay(1, WEEK, "9999999.99", "4999999.99", "5000000.00"));
+        }
+        register(WEEK);
+
+        assertEquals(List.of(posting(600000, "9999998.99"), posting(230000, "-504999998.99"),
+                posting(100000, "-505000000.00")), db.allLedger());
+    }
+
     private void addLargestRows(int count) {
         for (int i = 0; i < count; i++) {
             db.add(pay(1, WEEK, "9999999.99", "0.00", "9999999.99"));

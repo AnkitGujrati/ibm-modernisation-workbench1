@@ -16,9 +16,10 @@ public class JdbcPayHistoryRepository implements PayHistoryRepository {
     private final JdbcTable<PayRecord> table;
     private final String findByWeek;
 
-    public JdbcPayHistoryRepository(Connection connection, ArrivalOrder arrivalOrder) {
+    public JdbcPayHistoryRepository(Connection connection, SqlDialect dialect) {
         table = new JdbcTable<>(connection, "PAYHIST", JdbcPayHistoryRepository::read);
-        findByWeek = FIND_BY_WEEK + arrivalOrder.expression();
+        // Saved rows only: since PAYCALC-R13 a failed card is undone, and pay that was undone must not be posted.
+        findByWeek = dialect.readCommitted(FIND_BY_WEEK + dialect.payHistoryArrivalOrder());
     }
 
     @Override

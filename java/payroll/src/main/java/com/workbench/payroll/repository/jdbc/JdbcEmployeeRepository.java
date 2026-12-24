@@ -15,19 +15,25 @@ public class JdbcEmployeeRepository implements EmployeeRepository {
                     + " WHERE EMEMPN = ?";
 
     private final JdbcTable<Employee> table;
+    private final String find;
+    private final String findForUpdate;
 
-    public JdbcEmployeeRepository(Connection connection) {
+    public JdbcEmployeeRepository(Connection connection, SqlDialect dialect) {
         table = new JdbcTable<>(connection, "EMPMAST", JdbcEmployeeRepository::read);
+        // PAYCALC-R02, PAYREG-R02: the RPG opens EMPMAST for input only, so a locked employee does not hold up payroll.
+        find = dialect.readWithoutWaiting(FIND);
+        // EMPMNT-R10: reserved until the unit of work ends, also when nothing is changed.
+        findForUpdate = dialect.lockUntilCommit(FIND);
     }
 
     @Override
     public Optional<Employee> find(int number) {
-        return table.find(FIND, number);
+        return table.find(find, number);
     }
 
     @Override
     public Optional<Employee> findForUpdate(int number) {
-        return table.find(FIND + " FOR UPDATE", number);
+        return table.find(findForUpdate, number);
     }
 
     @Override

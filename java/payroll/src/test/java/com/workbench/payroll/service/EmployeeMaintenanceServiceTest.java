@@ -222,6 +222,41 @@ public class EmployeeMaintenanceServiceTest extends EveryStore {
         assertEquals(new Employee(2, "EMPLOYEE 2", "", dec("0.00"), "", "H", dec("0.00")), db.allEmployees().get(1));
     }
 
+    /**
+     * EMPMNTD.dspf: SDEPT and SESTS have no CHECK(LC), so the screen hands small letters over as capitals. Employee 1
+     * was L and gets "a", which arrives as A: PAYCALC L17 then pays 2 * 11.00 = 22.00, no tax below 300.
+     * Employee 2 gets "l", which arrives as L: not paid, card E.
+     */
+    @Test
+    public void typedSmallLettersAreSavedAsCapitalsAndTheEmployeeIsPaid() {
+        db.add(anna("HR", "10.00", "L"));
+        db.add(hourly(2, "10.00"));
+        db.add(card(1, WEEK, "2.00", "0.00", "A"));
+        db.add(card(2, WEEK, "2.00", "0.00", "A"));
+        assertEquals(EmployeeMaintenanceResult.UPDATED, save(1, "i2t", "11.00", "a"));
+        assertEquals(EmployeeMaintenanceResult.UPDATED, save(2, "hr", "10.00", "l"));
+        assertEquals(anna("I2T", "11.00", "A"), db.allEmployees().get(0));
+        assertEquals(new Employee(2, "EMPLOYEE 2", "HR", dec("10.00"), "L", "H", dec("0.00")),
+                db.allEmployees().get(1));
+
+        new PayCalculationService(db.timeCards(), db.employees(), db.payHistory(), db.unitOfWork()).run(WEEK);
+        assertEquals(List.of(pay(1, WEEK, "22.00", "0.00", "22.00")), db.allPayHistory());
+        assertEquals(List.of(card(1, WEEK, "2.00", "0.00", "P"), card(2, WEEK, "2.00", "0.00", "E")),
+                db.allTimeCards());
+    }
+
+    /** Only typing makes capitals: small letters already in the table, left as shown (L32, L34), are saved unchanged. */
+    @Test
+    public void smallLettersAlreadyInTheTableStayWhenNotTyped() {
+        db.add(anna("hr", "10.00", "a"));
+        ScriptedScreens user = new ScriptedScreens().employee(1)
+                .answer(EmployeeChange.save("hr", dec("11.00"), "a")).f3();
+        service().run(user);
+
+        assertEquals(List.of(new EmployeeDetails(1, "ANNA", "hr", dec("10.00"), "a")), user.shown);
+        assertEquals(List.of(anna("hr", "11.00", "a")), db.allEmployees());
+    }
+
     /** SDEPT 3A, SRATE 7Y 2, SESTS 1A: the largest values are saved, larger ones cannot be entered. */
     @Test
     public void enteredValuesHaveTheSizeOfTheScreenFields() {

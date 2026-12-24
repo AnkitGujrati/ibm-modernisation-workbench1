@@ -1,6 +1,7 @@
 package com.workbench.payroll.service;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertThrows;
 
 import com.workbench.payroll.model.AuditRecord;
 import com.workbench.payroll.support.EveryStore;
@@ -33,6 +34,17 @@ public class AuditLogServiceTest extends EveryStore {
         assertEquals(9999999, row.recordKey());
         assertEquals("ACTION7890", row.action());
         assertEquals("USERNAME10", row.user());
+    }
+
+    /** L13: jobUser is char(10), so no job has a longer user. It is refused at the start, not when a rate is saved. */
+    @Test
+    public void aUserNameOfMoreThanTenCharactersIsRefusedAtTheStart() {
+        Clock clock = at("2026-12-25T12:00:00Z", ZoneOffset.UTC);
+        assertThrows(RuntimeException.class, () -> new AuditLogService(db.auditLog(), clock, "USERNAME101"));
+
+        // Blanks that fill up the 10 characters do not count.
+        new AuditLogService(db.auditLog(), clock, "PAYCLERK  ").log(1, "PAYRATE");
+        assertEquals("PAYCLERK", db.allAuditLog().get(0).user());
     }
 
     /** L20: %date() is the local date at the moment of the call. 19:00 UTC on the 24th is 00:30 on the 25th there. */

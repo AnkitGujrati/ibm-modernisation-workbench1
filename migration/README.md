@@ -36,3 +36,17 @@ node tools/analyzer/cli.js connect this
 The sets are in `sets.json`, the Java choices in `target.md`. Each set gets a folder here with its scope, rules, decisions, trace and reviews.
 
 The analyzer in `tools/analyzer` is the same engine as the RPG IV program analyzer page. `node tools/analyzer/cli.js help` lists its commands. `check-rules` fails if a rule cites a line that does not exist, quotes text that is not there, or leaves out a decision or calculation. It proves coverage, not that the wording is right; that is what the reviewer and your approval are for.
+
+## Proof that Java and RPG match
+
+| Command | What it proves |
+| --- | --- |
+| `mvn -f java/payroll/pom.xml test` | Unit, flow and database tests (H2) |
+| `tools/java-check.sh payroll` | The same without Maven; database tests are skipped |
+| `node tools/compare-payroll.js 200 1` | Random payrolls through the RPG source and through the Java; every row must be equal |
+| `node tools/analyzer/cli.js run PAYCALC <folder> <yyyymmdd> <week>` | Runs the RPG source itself on CSV tables |
+| `node --test tools/analyzer/run.test.js` | The emulator against results worked out by hand |
+
+GitHub runs all of them on every push (`.github/workflows/migration-checks.yml`).
+
+`tools/analyzer/run.js` is a small RPG emulator written from the language rules. It executes the original source of fixed-format batch programs and stops at any operation it does not know. It is not IBM's compiler, so agreement with it is good evidence for the calculations and postings of PAYCALC, PAYREG and GLPOST, not final proof. EMPMNT (a screen program) and AUDLOGR are covered by tests with hand-worked results only. Locks, output buffering, page overflow and compile options are outside it; it assumes the default `TRUNCNBR(*YES)`. For that, export the same tables from an IBM i before and after a real run and compare.

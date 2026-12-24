@@ -1,6 +1,7 @@
 package com.workbench.payroll.service;
 
 import com.workbench.payroll.model.AuditRecord;
+import com.workbench.payroll.model.FieldLimits;
 import com.workbench.payroll.repository.AuditLogRepository;
 import java.math.BigDecimal;
 import java.time.Clock;
@@ -14,12 +15,13 @@ public class AuditLogService implements AuditLogger {
 
     /**
      * @param clock tells the current date
-     * @param user the user who started the job
+     * @param user the user who started the job, at most 10 characters like every IBM i user name
      */
     public AuditLogService(AuditLogRepository auditLog, Clock clock, String user) {
         this.auditLog = auditLog;
         this.clock = clock;
-        this.user = user;
+        // Refused here, so that a wrong user name cannot stop a rate change halfway.
+        this.user = FieldLimits.text(user, 10, "ALUSER");
     }
 
     @Override

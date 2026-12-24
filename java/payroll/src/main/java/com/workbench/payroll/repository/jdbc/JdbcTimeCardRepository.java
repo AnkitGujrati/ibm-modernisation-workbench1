@@ -17,23 +17,31 @@ public class JdbcTimeCardRepository implements TimeCardRepository {
     private static final String FIRST_KEY = "SELECT TCWEEK, TCEMPN FROM TIMECARD" + IN_KEY_ORDER;
     private static final String NEXT_KEY =
             "SELECT TCWEEK, TCEMPN FROM TIMECARD WHERE TCWEEK > ? OR (TCWEEK = ? AND TCEMPN > ?)" + IN_KEY_ORDER;
-    private static final String LOCK =
-            "SELECT TCEMPN, TCWEEK, TCHRS, TCOT, TCSTAT FROM TIMECARD WHERE TCWEEK = ? AND TCEMPN = ? FOR UPDATE";
+    private static final String FIND =
+            "SELECT TCEMPN, TCWEEK, TCHRS, TCOT, TCSTAT FROM TIMECARD WHERE TCWEEK = ? AND TCEMPN = ?";
     private static final String UPDATE =
             "UPDATE TIMECARD SET TCHRS = ?, TCOT = ?, TCSTAT = ? WHERE TCWEEK = ? AND TCEMPN = ?";
 
     private final JdbcTable<TimeCard> cards;
     private final JdbcTable<TimeCardKey> keys;
+    private final String firstKey;
+    private final String nextKey;
+    private final String findForUpdate;
 
-    public JdbcTimeCardRepository(Connection connection) {
+    public JdbcTimeCardRepository(Connection connection, SqlDialect dialect) {
         cards = new JdbcTable<>(connection, "TIMECARD", JdbcTimeCardRepository::read);
         keys = new JdbcTable<>(connection, "TIMECARD",
                 row -> new TimeCardKey(row.getInt("TCWEEK"), row.getInt("TCEMPN")));
+        // Looking for the key must not wait for other cards; the lock on the card itself follows.
+        firstKey = dialect.readWithoutWaiting(FIRST_KEY);
+        nextKey = dialect.readWithoutWaiting(NEXT_KEY);
+        // PAYCALC-R14: every card read is locked, also one that is not paid.
+        findForUpdate = dialect.lockUntilCommit(FIND);
     }
 
     @Override
     public Optional<TimeCard> firstForUpdate() {
-        return lockFrom(keys.find(FIRST_KEY));
+        return lockFrom(keys.find(firstKey));
     }
 
     @Override
@@ -51,7 +59,7 @@ public class JdbcTimeCardRepository implements TimeCardRepository {
     private Optional<TimeCard> lockFrom(Optional<TimeCardKey> start) {
         Optional<TimeCardKey> key = start;
         while (key.isPresent()) {
-            Optional<TimeCard> card = cards.find(LOCK, key.get().week(), key.get().employeeNumber());
+            Optional<TimeCard> card = cards.find(findForUpdate, key.get().week(), key.get().employeeNumber());
             if (card.isPresent()) {
                 return card;
             }
@@ -61,7 +69,7 @@ public class JdbcTimeCardRepository implements TimeCardRepository {
     }
 
     private Optional<TimeCardKey> keyAfter(TimeCardKey previous) {
-        return keys.find(NEXT_KEY, previous.week(), previous.week(), previous.employeeNumber());
+        return keys.find(nextKey, previous.week(), previous.week(), previous.employeeNumber());
     }
 
     private static TimeCard read(ResultSet row) throws SQLException {

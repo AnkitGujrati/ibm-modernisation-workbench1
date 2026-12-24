@@ -6,7 +6,7 @@ set -euo pipefail
 S="java/$1"; [ -d "$S/src/main/java" ] || { echo "no Java for set $1"; exit 2; }
 LIB="${JUNIT_LIB:-/opt/gradle/lib}"
 JUNIT=$(ls "$LIB"/junit-4*.jar 2>/dev/null | head -1 || true); HAM=$(ls "$LIB"/hamcrest*.jar 2>/dev/null | head -1 || true)
-OUT="$S/target/local"; rm -rf "$OUT"; mkdir -p "$OUT/main" "$OUT/test"
+OUT="$S/target/local"; exec 9>"/tmp/java-check-$1.lock"; flock 9 2>/dev/null || true; rm -rf "$OUT"; mkdir -p "$OUT/main" "$OUT/test"
 unset JAVA_TOOL_OPTIONS
 javac --release 17 -Xlint:all -d "$OUT/main" $(find "$S/src/main/java" -name '*.java')
 echo "main code compiles"; [ "${2:-}" = compile ] && exit 0
