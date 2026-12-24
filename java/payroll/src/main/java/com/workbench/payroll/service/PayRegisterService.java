@@ -46,10 +46,10 @@ public class PayRegisterService implements PayRegister {
     private PayRegisterReport report(List<PayRecord> payRecords) {
         // PAYREG-R01: every pay record of the week, in the order of the table.
         List<PayRegisterLine> lines = payRecords.stream().map(this::line).toList();
-        // PAYREG-R04: totals start at zero in every run.
+        // PAYREG-R04: totals start at zero in every run and silently lose high digits after every add.
         PayRegisterTotals totals = PayRegisterTotals.ZERO;
         for (PayRecord payRecord : payRecords) {
-            totals = totals.plus(payRecord);
+            totals = totals.plusLosingHighDigits(payRecord);
         }
         // PAYREG-R03: the heading shows the job date and not the week; when to repeat it is up to the printer.
         return new PayRegisterReport(jobDate, lines, totals);

@@ -15,6 +15,8 @@ function data(d) {
   /* rates and salaries that land on and next to the tax limits of 300 and 1000, and on half cents */
   for (let i = 1; i <= N; i++) if (rnd() > .07) E.push([i, pick(['ANNA', 'BEN', '', 'LONG NAME WITH BLANKS']), pick(['HR', 'IT', '']), cents(pick([750, 1000, 2500, 0, 733, int(1, 9999), int(-500, 0)])), pick(['A', 'A', 'A', 'A', 'L', '']), pick(['H', 'H', 'S', 'S', '', 'X']), cents(pick([1560000, 1560052, 5200000, 5200052, 5200026, 0, int(0, 20000000), -5200000]))]);
   for (let i = 1; i <= N; i++) for (const w of [week, week - 1, week + 1]) if (rnd() < (w === week ? .95 : .3)) T.push([i, w, cents(pick([4000, 3000, 0, 3333, int(0, 6000), -int(0, 800)])), cents(pick([0, 0, 111, 500, int(0, 2000)])), pick(['A', 'A', 'A', 'A', 'N', 'P', 'E'])]);
+  /* amounts too large for the gross pay field: once in the multiplication, once in the addition */
+  if (rnd() < .3) { E.push([900001, 'HUGE HOURS', 'IT', '99999.99', 'A', 'H', '0.00'], [900002, 'HUGE SUM', 'IT', '99999.99', 'A', 'H', '0.00']); T.push([900001, week, '999.99', '0.00', 'A'], [900002, week, '50.00', '40.00', 'A']); }
   for (let i = T.length - 1; i > 0; i--) { const j = int(0, i); [T[i], T[j]] = [T[j], T[i]]; }
   const H = []; for (let i = 0; i < int(0, 5); i++) { const g = int(0, 99999), x = int(0, g); H.push([int(1, N + 2), pick([week, week - 1]), cents(g), cents(x), cents(g - x)]); }
   csv(d, 'EMPMAST', 'EMEMPN,EMNAME,EMDEPT,EMRATE,EMSTAT,EMTYPE,EMSAL', E); csv(d, 'TIMECARD', 'TCEMPN,TCWEEK,TCHRS,TCOT,TCSTAT', T); csv(d, 'PAYHIST', 'PYEMPN,PYWEEK,PYGROS,PYTAX,PYNET', H);
@@ -22,7 +24,7 @@ function data(d) {
   return week;
 }
 const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'payroll-')), env = Object.assign({}, process.env); delete env.JAVA_TOOL_OPTIONS;
-let cards = 0, bad = 0; const seen = { paid: 0, rejected: 0, untaxed: 0, band20: 0, band40: 0, suspense: 0, weeksWithoutPay: 0, runTwice: 0 };
+let cards = 0, bad = 0; const seen = { paid: 0, rejected: 0, untaxed: 0, band20: 0, band40: 0, suspense: 0, weeksWithoutPay: 0, runTwice: 0, tooLargeForField: 0 };
 for (let k = 0; k < runs && bad < 3; k++) {
   S = seed0 * 100003 + k; const a = path.join(tmp, k + 'r'), b = path.join(tmp, k + 'j'); fs.mkdirSync(a); fs.mkdirSync(b); const week = data(a); for (const f of fs.readdirSync(a)) fs.copyFileSync(path.join(a, f), path.join(b, f));
   const times = rnd() < .25 ? 2 : 1; if (times === 2) seen.runTwice++; let sp = [];
@@ -33,6 +35,6 @@ for (let k = 0; k < runs && bad < 3; k++) {
     let x = fs.readFileSync(path.join(a, f + '.csv'), 'utf8').trimEnd().split('\n'), y = fs.readFileSync(path.join(b, f + '.csv'), 'utf8').replace(/\r/g, '').trimEnd().split('\n'); if (f === 'TIMECARD' || f === 'EMPMAST') { x.sort(); y.sort(); }
     if (x.join('\n') !== y.join('\n')) { bad++; const i = x.findIndex((l, i) => l !== y[i]); console.log('DIFFERENT run ' + k + ' ' + f + ' line ' + (i + 1) + '\n  RPG  ' + x[i] + '\n  Java ' + y[i] + '\n  data ' + a); break; }
   }
-  const T = readCsv(path.join(a, 'TIMECARD.csv')), H = readCsv(path.join(a, 'PAYHIST.csv')).filter(h => +h.PYWEEK === week); cards += T.length; seen.paid += H.length; seen.rejected += T.filter(t => +t.TCWEEK === week && t.TCSTAT === 'E').length; for (const h of H) { const g = +h.PYGROS; seen[g <= 300 ? 'untaxed' : g <= 1000 ? 'band20' : 'band40']++; } seen.suspense += readCsv(path.join(a, 'GLTRAN.csv')).filter(g => g.GTACCT === '999999').length; if (!H.length) seen.weeksWithoutPay++;
+  const T = readCsv(path.join(a, 'TIMECARD.csv')), H = readCsv(path.join(a, 'PAYHIST.csv')).filter(h => +h.PYWEEK === week); cards += T.length; seen.paid += H.length; seen.rejected += T.filter(t => +t.TCWEEK === week && t.TCSTAT === 'E').length; seen.tooLargeForField += H.filter(h => +h.PYEMPN > 900000).length; for (const h of H) { const g = +h.PYGROS; seen[g <= 300 ? 'untaxed' : g <= 1000 ? 'band20' : 'band40']++; } seen.suspense += readCsv(path.join(a, 'GLTRAN.csv')).filter(g => g.GTACCT === '999999').length; if (!H.length) seen.weeksWithoutPay++;
 }
 console.log(runs + ' random payrolls, ' + cards + ' time cards. Covered: ' + JSON.stringify(seen)); console.log(bad ? 'RESULT: FAIL' : 'RESULT: PASS'); process.exitCode = bad ? 1 : 0;

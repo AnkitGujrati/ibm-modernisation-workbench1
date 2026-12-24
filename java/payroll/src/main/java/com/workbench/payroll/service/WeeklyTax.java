@@ -3,7 +3,7 @@ package com.workbench.payroll.service;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-/** Tax on the gross pay of one week. */
+/** Tax on the gross pay of one week. Always fits its field: at most 3999740.00 on the largest gross. */
 final class WeeklyTax {
     private static final BigDecimal FREE_UP_TO = new BigDecimal("300");
     private static final BigDecimal BASIC_UP_TO = new BigDecimal("1000");

@@ -3,7 +3,7 @@ package com.workbench.payroll.model;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 
-/** Checks values against the field sizes of the DDS, so that a wrong amount is never stored. */
+/** Checks values against the field sizes of the DDS, and refuses those that do not fit. */
 public final class FieldLimits {
     private FieldLimits() {
     }

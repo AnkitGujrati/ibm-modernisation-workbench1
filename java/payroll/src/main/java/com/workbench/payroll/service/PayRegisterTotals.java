@@ -1,6 +1,7 @@
 package com.workbench.payroll.service;
 
 import com.workbench.payroll.model.FieldLimits;
+import com.workbench.payroll.model.FixedFormatResult;
 import com.workbench.payroll.model.PayRecord;
 import java.math.BigDecimal;
 
@@ -15,7 +16,18 @@ public record PayRegisterTotals(BigDecimal gross, BigDecimal tax, BigDecimal net
         net = FieldLimits.decimal(net, 11, 2, "TOTNET");
     }
 
-    PayRegisterTotals plus(PayRecord record) {
-        return new PayRegisterTotals(gross.add(record.gross()), tax.add(record.tax()), net.add(record.net()));
+    /**
+     * PAYREG-R04: adds one pay record. A total of 1,000,000,000.00 or more LOSES ITS HIGH DIGITS, without an error.
+     * Each total loses them on its own, so gross can then differ from tax plus net.
+     */
+    PayRegisterTotals plusLosingHighDigits(PayRecord payRecord) {
+        return new PayRegisterTotals(
+                addLosingHighDigits(gross, payRecord.gross()),
+                addLosingHighDigits(tax, payRecord.tax()),
+                addLosingHighDigits(net, payRecord.net()));
+    }
+
+    private static BigDecimal addLosingHighDigits(BigDecimal total, BigDecimal amount) {
+        return FixedFormatResult.roundAndLoseHighDigits(total.add(amount), 11, 2);
     }
 }

@@ -58,7 +58,7 @@ public class PayCalculationService implements PayCalculation {
     private void pay(Employee employee, TimeCard card) {
         BigDecimal gross = GrossPay.of(employee, card);
         BigDecimal tax = WeeklyTax.on(gross);
-        // PAYCALC-R10: net is gross minus tax.
+        // PAYCALC-R10: net is gross minus tax. Always fits: tax is zero or a part of a positive gross.
         BigDecimal net = gross.subtract(tax);
         // PAYCALC-R11: one pay record per card, also for zero pay and without looking for an earlier one.
         payHistory.add(new PayRecord(card.employeeNumber(), card.week(), gross, tax, net));

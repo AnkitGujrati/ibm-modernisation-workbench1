@@ -13,5 +13,6 @@ echo "main code compiles"; [ "${2:-}" = compile ] && exit 0
 [ -n "$JUNIT" ] && [ -n "$HAM" ] || { echo "JUnit 4 jars not found in $LIB"; exit 2; }
 javac --release 17 -d "$OUT/test" -cp "$OUT/main:$JUNIT:$HAM" $(find "$S/src/test/java" -name '*.java')
 [ -d "$S/src/test/resources" ] && cp -r "$S/src/test/resources/." "$OUT/test/"
+cp "$(dirname "$0")/RunTests.java" "$OUT/" && javac --release 17 -d "$OUT/test" -cp "$JUNIT" "$OUT/RunTests.java"
 T=$(cd "$S/src/test/java" && find . -name '*Test.java' | sed 's#^\./##; s#/#.#g; s#\.java$##')
-java -cp "$OUT/main:$OUT/test:$JUNIT:$HAM" org.junit.runner.JUnitCore $T
+java -cp "$OUT/main:$OUT/test:$JUNIT:$HAM" RunTests $T
