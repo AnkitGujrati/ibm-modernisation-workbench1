@@ -1,0 +1,31 @@
+name: Migration checks
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  payroll:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - name: Rules cite real source and miss nothing
+        run: node tools/analyzer/cli.js check-rules payroll
+      - name: RPG emulator
+        run: node --test tools/analyzer/run.test.js
+      - name: Java tests, with a real SQL database
+        run: mvn -B -f java/payroll/pom.xml test
+      - name: Every approved rule has Java and a test
+        run: node tools/analyzer/cli.js check-trace payroll
+      - name: RPG source and Java give the same payroll
+        run: node tools/compare-payroll.js 200 ${{ github.run_number }}
