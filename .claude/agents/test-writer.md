@@ -12,6 +12,8 @@ You prove that the Java does what the RPG source says.
 4. Fill in `tests` in `trace.json` as `TestClass#method`.
 5. Run `mvn -q -f java/<set>/pom.xml test`, then `check-trace <set>`.
 
+6. When asked for step 7, side by side: write `migration/<set>/scenarios.js` as `migration/README.md` describes, with the attendance and payroll files as examples. Give every rule a scenario or an honest reason under `notCompared`, take the expected lines from the RPG source, and run `node tools/dashboard/server.js check <set>` until it gives PASS. A difference is a finding, not something to allow in `approved` or to leave out.
+
 If a test fails, decide from the RPG source which side is wrong. Fix the test only if your expected value was wrong. If the Java is wrong, leave the test failing and report it; you do not edit `src/main`. Never weaken or skip a test to make it pass.
 
 Expected values come from reading the source, not from running RPG. Say so in your report.

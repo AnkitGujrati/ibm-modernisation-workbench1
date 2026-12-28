@@ -7,7 +7,7 @@ claude
 > /migrate-set payroll
 ```
 
-The lead works through eight steps and stops twice for you: once to approve the business rules, once to approve the result. Before each stop it pushes its branch, so you can read `migration/<set>/rules.md` or the review on GitHub before you decide. Start the same command again to carry on; it continues from the first open step.
+The lead works through nine steps and stops twice for you: once to approve the business rules, once to approve the result. Before each stop it pushes its branch, so you can read `migration/<set>/rules.md` or the review on GitHub before you decide. Start the same command again to carry on; it continues from the first open step.
 
 ## Where the programs come from
 
@@ -37,6 +37,25 @@ The sets are in `sets.json`, the Java choices in `target.md`. Each set gets a fo
 
 The analyzer in `tools/analyzer` is the same engine as the RPG IV program analyzer page. `node tools/analyzer/cli.js help` lists its commands. `check-rules` fails if a rule cites a line that does not exist, quotes text that is not there, or leaves out a decision or calculation. It proves coverage, not that the wording is right; that is what the reviewer and your approval are for.
 
+## Dashboard: test RPG and Java side by side
+
+```
+node tools/dashboard/server.js
+```
+
+Open http://localhost:4173. The page tests every rule of a set through the RPG source and through the Java, shows both results next to each other, and has forms to try your own input in both at once. It needs Node 18 and a Java 17 JDK; Maven only for "Run the Java tests". The server listens on your own computer only.
+
+`node tools/dashboard/server.js check <set>` does the same in the terminal, `export <set>` writes `migration/<set>/dashboard.html`, a page with the last results that opens in any browser.
+
+| Result | Meaning |
+| --- | --- |
+| Same | Every line on the screens, in the report and in the tables is equal |
+| Changed as approved | They differ exactly where you approved a change |
+| Different | An unexpected difference: something is wrong |
+| Not compared | The reason is given; the Java tests may still cover the rule |
+
+Each set describes its tests in `migration/<set>/scenarios.js`: `scenarios` (input, the rules it tests, and lines worked out from the RPG source that must appear), `notCompared` (rules without a scenario, with the reason), `approved` (differences on the screens that an approved change causes everywhere), `forms`, `random`, and `rpg`, `javaInput`, `javaOutput` and `before`, which run both sides and turn their output into the same kind of lines.
+
 ## Proof that Java and RPG match
 
 | Command | What it proves |
@@ -47,6 +66,6 @@ The analyzer in `tools/analyzer` is the same engine as the RPG IV program analyz
 | `node tools/analyzer/cli.js run PAYCALC <folder> <yyyymmdd> <week>` | Runs the RPG source itself on CSV tables |
 | `node --test tools/analyzer/run.test.js` | The emulator against results worked out by hand |
 
-GitHub runs the Maven tests, the comparison and the emulator checks on every push (`.github/workflows/migration-checks.yml`).
+GitHub runs the Maven tests, the comparisons and the emulator checks on every push (`.github/workflows/migration-checks.yml`).
 
-`tools/analyzer/run.js` is a small RPG emulator written from the language rules. It executes the original source of fixed-format batch programs and stops at any operation it does not know. It is not IBM's compiler, so agreement with it is good evidence for the calculations and postings of PAYCALC, PAYREG and GLPOST, not final proof. EMPMNT (a screen program) and AUDLOGR are covered by tests with hand-worked results only. Locks, output buffering, page overflow and compile options are outside it; it assumes the default `TRUNCNBR(*YES)`. For that, export the same tables from an IBM i before and after a real run and compare.
+`tools/analyzer/run.js` is a small RPG emulator written from the language rules. It executes the original source and stops at any operation it does not know. Screen programs get their input from a script; the screen is modelled from the display file, including capitals and values that stay, which still needs a check on an IBM i. It is not IBM's compiler, so agreement with it is good evidence for the calculations and postings of PAYCALC, PAYREG and GLPOST, not final proof. EMPMNT (a screen program) and AUDLOGR are covered by tests with hand-worked results only. Locks, output buffering, page overflow and compile options are outside it; it assumes the default `TRUNCNBR(*YES)`. For that, export the same tables from an IBM i before and after a real run and compare.

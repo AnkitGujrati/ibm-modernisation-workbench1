@@ -29,7 +29,7 @@ const flag = b => typeof b === 'boolean' ? (b ? '1' : '0') : b;
 
 class Machine {
   /* sources: Map name -> source; dds: tables and logical files; tables: Map name -> [{FIELD: text}] */
-  constructor(sources, dds, tables, jobDate, reports) { Object.assign(this, { sources, dds, jobDate, reports: reports || new Map(), progs: new Map(), spool: [], steps: 0 }); this.tables = new Map([...tables].map(([n, rows]) => [n, rows.map(r => this.toRow(n, r))])); }
+  constructor(sources, dds, tables, jobDate, reports) { Object.assign(this, { sources, dds, jobDate, reports: reports || new Map(), progs: new Map(), spool: [], steps: 0, order: new Map() }); this.tables = new Map([...tables].map(([n, rows]) => [n, rows.map(r => this.toRow(n, r))])); }
   /* screens: Map display file -> formats, from screenDds. ask(format, fields, rows) returns { key: 'ENTER' | 'F3' | 'F12', values: { FIELD: text }, rows: [{ index, values }] }.
      show(format, fields, rows) is told of every format that is written or displayed. locked: Set of 'TABLE|key|key' held by another job. */
   screenDds(screens, ask, show) { Object.assign(this, { screens, ask, shown: show }); return this; }
@@ -46,9 +46,9 @@ class Program {
   constructor(m, name, src) {
     this.m = m; this.name = name; this.P = RPG.parse(src); this.v = new Map(); this.t = new Map(); this.files = new Map(); this.lr = false;
     for (const x of this.P.vars.values()) if (x.kind !== 'constant' && x.kind !== 'ds') this.declare(x.name, type(x.type));
-    for (const f of this.P.files) if (f.device === 'DISK') { const d = m.def(f.name); for (const [n, x] of d.fields) this.declare(n, type(x.type)); this.files.set(f.name, { d, pos: 0, cur: null, order: null }); }
+    for (const f of this.P.files) if (f.device === 'DISK') { const d = m.def(f.name); for (const [n, x] of d.fields) this.declare(n, type(x.type)); this.files.set(f.name, { d, keyed: f.keyed, pos: 0, cur: null, order: null }); }
     else if (f.device === 'PRINTER') { const r = m.reports.get(f.name); if (!r) throw Error('no definition for report ' + f.name); for (const l of r.values()) for (const x of l) this.declare(x.name, x.type); }
-    else if (f.device === 'WORKSTN') { const d = m.screens && m.screens.get(f.name); if (!d) throw Error('no definition for screen ' + f.name); for (const l of d.formats.values()) for (const x of l.fields) this.declare(x.name, x.type); this.files.set(f.name, { screen: d, sfl: new Map(), changed: [] }); }
+    else if (f.device === 'WORKSTN') { const d = m.screens && m.screens.get(f.name); if (!d) throw Error('no definition for screen ' + f.name); for (const l of d.formats.values()) for (const x of l.fields) this.declare(x.name, x.type); this.files.set(f.name, { screen: d, sfl: new Map(), changed: new Map() }); }
     else throw Error(name + ': device ' + f.device + ' is not supported');
   }
   /* INZ and the indicators of the screen */
@@ -127,7 +127,13 @@ class Program {
   put(s, n, v, evalOp) { n = up(n); const t = this.t.get(n); if (!t || t.char) this.fail(s, n + ' is not a number field'); this.v.set(n, fit(v, t, /H/.test(s.ext || ''), evalOp, n)); }
   /* ---- files ---- */
   file(s) { const f = s.io && this.files.get(s.io.file); if (!f) this.fail(s, 'file not found'); return f; }
-  sorted(f) { const rows = this.m.tables.get(f.d.base); if (!this.P.fileMap.get([...this.files].find(([, x]) => x === f)[0]).keyed) return rows; const ks = f.d.keys; return rows.slice().sort((a, b) => { for (const k of ks) { const c = this.compare(a[k], b[k], k); if (c) return c; } return 0; }); }
+  /* sorted once and kept until the table changes */
+  sorted(f) {
+    const all = this.m.tables.get(f.d.base); if (!f.keyed) return all; const c = this.m.order, id = f.d.base + '|' + f.d.keys.join('|'), ks = f.d.keys; if (c.has(id)) return c.get(id);
+    const rows = all.slice().sort((a, b) => { for (const k of ks) { const c = this.compare(a[k], b[k], k); if (c) return c; } return 0; }); c.set(id, rows); return rows;
+  }
+  /* index of the first record with a key equal to or above kv */
+  seek(f, kv) { let a = 0, b = f.order.length; while (a < b) { const m = (a + b) >> 1; if (this.keyCompare(f, f.order[m], kv) < 0) a = m + 1; else b = m; } return a; }
   keyFields(s) { return s.keyList ? s.keyList.fields : /^\(.*\)$/.test(s.f1 || '') ? s.f1.slice(1, -1).split(':').map(k => k.trim()) : [s.f1]; }
   keys(s, f) { const ks = this.keyFields(s); if (!this.P.fileMap.get(s.io.file).keyed || ks.length > f.d.keys.length) this.fail(s, 'the key does not fit the file'); return ks.map(k => this.expr(k)); }
   keyCompare(f, r, kv) { for (let j = 0; j < kv.length; j++) { const c = this.compare(r[f.d.keys[j]], kv[j], 'key'); if (c) return c; } return 0; }
@@ -143,12 +149,12 @@ class Program {
   }
   screenAsk(s, f) {
     const l = f.screen.formats.get(s.io.format); if (!l || l.sfl) this.fail(s, 'cannot display format ' + s.io.format); const rows = l.control ? this.on(f, l, 'SFLDSP') ? f.sfl.get(l.control) || [] : [] : null;
-    this.m.shown(s.io.format, this.fields(l), rows); const a = this.m.ask(s.io.format, this.fields(l), rows); f.changed = [];
+    this.m.shown(s.io.format, this.fields(l), rows); const a = this.m.ask(s.io.format, this.fields(l), rows); if (l.control) f.changed.set(l.control, []);
     const typed = (x, v) => { if (x.values && !x.values.includes(String(v).trim())) throw Error('the screen refuses ' + v + ' in ' + x.name); return read(x.type.char && !x.lower ? up(v) : v, x.type); };
     for (const [k, i] of f.screen.keys) { const n = this.indds.get(i); if (n) this.v.set(n, a.key === k ? '1' : '0'); }
     if (a.key !== 'ENTER') { if (!f.screen.keys.has(a.key)) throw Error('the screen has no key ' + a.key); return; } /* CA keys send no data */
     for (const [n, v] of Object.entries(a.values || {})) { const x = l.fields.find(x => x.name === n && x.input); if (!x) throw Error('no input field ' + n + ' on ' + s.io.format); this.v.set(n, typed(x, v)); }
-    if (a.rows && a.rows.length) { const c = f.screen.formats.get(l.control); f.changed = a.rows.slice().sort((p, q) => p.index - q.index).map(r => { if (!rows[r.index]) throw Error('no line ' + r.index + ' on ' + s.io.format); const o = Object.fromEntries(c.fields.map(x => [x.name, read(rows[r.index][x.name], x.type)])); for (const [n, v] of Object.entries(r.values)) o[n] = typed(c.fields.find(x => x.name === n && x.input), v); return o; }); }
+    if (a.rows && a.rows.length) { const c = f.screen.formats.get(l.control); f.changed.set(l.control, a.rows.slice().sort((p, q) => p.index - q.index).map(r => { if (!rows[r.index]) throw Error('no line ' + r.index + ' on ' + s.io.format); const o = Object.fromEntries(c.fields.map(x => [x.name, read(rows[r.index][x.name], x.type)])); for (const [n, v] of Object.entries(r.values)) o[n] = typed(c.fields.find(x => x.name === n && x.input), v); return o; })); }
   }
   load(f, r) { f.cur = r; for (const n of f.d.fields.keys()) this.v.set(n, r[n]); }
   ind(c, on) { if (c) this.v.set('*IN' + c, on ? '1' : '0'); }
@@ -159,7 +165,7 @@ class Program {
       /* position before the first record with a key equal to or above the search key; a key list may be shorter than the key of the file */
       case 'SETLL': {
         const f = this.file(s); if (s.hi || s.lo || s.eq) this.fail(s, 'result indicators are not supported'); f.EOF = false; f.order = this.sorted(f); f.pos = 0; if (up(s.f1) === '*LOVAL') return;
-        const kv = this.keys(s, f), i = f.order.findIndex(r => this.keyCompare(f, r, kv) >= 0); f.pos = i < 0 ? f.order.length : i; return;
+        f.pos = this.seek(f, this.keys(s, f)); return;
       }
       /* the next record if its key equals the search key; otherwise end of file, and the program must position again before it reads on */
       case 'READE': {
@@ -168,14 +174,14 @@ class Program {
       }
       case 'READ': { const f = this.file(s); if (!f.order) f.order = this.sorted(f); if (f.pos < 0) this.fail(s, 'the file is not positioned'); const r = f.order[f.pos]; this.ind(s.eq, !r); f.EOF = !r; if (r) { f.pos++; this.load(f, r); } return; }
       case 'CHAIN': { const f = this.file(s), ks = this.keyFields(s), kv = ks.map(k => this.expr(k)); f.order = this.sorted(f); const i = f.order.findIndex(r => kv.every((k, j) => this.compare(r[f.d.keys[j]], k, 'key') === 0)); this.ind(s.hi, i < 0); f.FOUND = i >= 0; if (i >= 0) { f.EOF = false; this.lock(s, f, f.order[i]); f.pos = i + 1; this.load(f, f.order[i]); } return; }
-      case 'UPDATE': { const f = this.file(s); if (!f.cur) this.fail(s, 'no record was read'); for (const n of f.d.fields.keys()) f.cur[n] = this.v.get(n); f.cur = null; return; }
+      case 'UPDATE': { const f = this.file(s); if (!f.cur) this.fail(s, 'no record was read'); for (const n of f.d.fields.keys()) f.cur[n] = this.v.get(n); f.cur = null; this.m.order.clear(); return; }
       case 'WRITE': {
         const pf = this.P.fileMap.get(s.io.file); if (pf && pf.device === 'PRINTER') { const r = this.m.reports.get(pf.name).get(s.io.format); if (!r) this.fail(s, 'no report format ' + s.io.format); this.m.spool.push({ program: this.name, report: pf.name, format: s.io.format, fields: Object.fromEntries(r.map(x => [x.name, show(this.v.get(x.name), this.t.get(x.name))])) }); return; }
-        const f = this.file(s), r = {}; if (f.screen) { this.screenWrite(s, f); return; } for (const n of f.d.fields.keys()) r[n] = this.v.get(n); this.m.tables.get(f.d.base).push(r); return;
+        const f = this.file(s), r = {}; if (f.screen) { this.screenWrite(s, f); return; } for (const n of f.d.fields.keys()) r[n] = this.v.get(n); this.m.tables.get(f.d.base).push(r); this.m.order.clear(); return;
       }
-      case 'DELETE': { const f = this.file(s); if (!f.cur) this.fail(s, 'no record was read'); const t = this.m.tables.get(f.d.base); t.splice(t.indexOf(f.cur), 1); f.cur = null; return; }
+      case 'DELETE': { const f = this.file(s); if (!f.cur) this.fail(s, 'no record was read'); const t = this.m.tables.get(f.d.base); t.splice(t.indexOf(f.cur), 1); f.cur = null; this.m.order.clear(); return; }
       case 'EXFMT': { const f = this.file(s); if (!f.screen) this.fail(s, 'not a screen'); this.screenAsk(s, f); return; }
-      case 'READC': { const f = this.file(s), r = f.changed.shift(); f.EOF = !r; if (r) for (const [n, v] of Object.entries(r)) this.v.set(n, v); return; }
+      case 'READC': { const f = this.file(s), r = (f.changed.get(s.io.format) || []).shift(); f.EOF = !r; if (r) for (const [n, v] of Object.entries(r)) this.v.set(n, v); return; }
       case 'TEST': { if (!/^D?E?D?$/i.test(s.ext || '') || !/D/i.test(s.ext) || !/E/i.test(s.ext) || !/^\*iso$/i.test(s.f2)) this.fail(s, 'only TEST(DE) *ISO is supported'); const v = this.value(up(s.result)); if (v.n == null) this.fail(s, 'only number fields are supported'); this.error = !fromNumber(v); return; }
       case 'CALLP': {
         const c = s.calls && s.calls[0], m = /^[^(]*\((.*)\)\s*$/.exec(s.expr || ''), a = m && m[1].trim() ? m[1].split(':').map(x => up(x.trim())) : []; if (!c || s.calls.length !== 1 || !m) this.fail(s, 'cannot read this call');

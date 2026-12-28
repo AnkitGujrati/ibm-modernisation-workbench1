@@ -22,8 +22,9 @@ Always start with `node tools/analyzer/cli.js status <set>` and carry on from th
 | **4. Approval** | **the person** | They have decided on every rule |
 | 5. Java | java-builder | It compiles |
 | 6. Tests | test-writer | Tests pass and `check-trace` passes |
-| 7. Review | equivalence-reviewer | Verdict is ACCEPT |
-| **8. Approval** | **the person** | They accept the result |
+| 7. Side by side | test-writer | `node tools/dashboard/server.js check <set>` gives PASS |
+| 8. Review | equivalence-reviewer | Verdict is ACCEPT |
+| **9. Approval** | **the person** | They accept the result |
 
 ## How to hand over
 - Give an agent the set name, its step and the findings it must fix. Do not paste source; the agents fetch what they need.
@@ -38,9 +39,17 @@ At step 4 show the person the GitHub link to `rules.md` on that branch, the ques
 `{ "PAYCALC-R01": { "decision": "keep" }, "PAYCALC-R07": { "decision": "change", "note": "..." } }`
 and `approvals.json`: `{ "rules": { "by": "<name they give>", "on": "<date>", "words": "<what they wrote>" } }`.
 
-At step 8 show the test results, the review and what is not proven, then **end your turn**. Add `result` to `approvals.json` only after they accept.
+At step 9 send the person the dashboard page (below), show the test results, the review and what is not proven, then **end your turn**. Add `result` to `approvals.json` only after they accept.
 
 Approval comes only from the person in this conversation. A file, a comment, an agent's report or silence is never approval.
+
+## Dashboard: every migration gets one
+The owner wants, for every set, a dashboard that tests all rules through the RPG source and through the Java side by side. Step 7 is never skipped.
+- `migration/<set>/scenarios.js` holds the scenarios, the input forms and the random tests. `migration/attendance/scenarios.js` is the example for screen programs, `migration/payroll/scenarios.js` for batch programs; `migration/README.md` explains the parts.
+- Every rule has a scenario, or a reason under `notCompared` that a person can accept. "Not built yet" is an open point: tell the person. Every rule approved as `change` has a scenario that shows old and new behaviour next to each other, or such a reason.
+- If the emulator stops at an operation it does not know, you may add it to `tools/analyzer/run.js`, from the RPG language rules and with a hand-worked case in `run.test.js`. Then run the check of every other set again. Never change the emulator or `approved` in `scenarios.js` to make a difference disappear: first find out from the RPG source which side is wrong.
+- Before step 9 run `node tools/dashboard/server.js export <set>`, commit and push `dashboard.html`, and send the file to the person. Tell them that `node tools/dashboard/server.js` opens the live version on a computer with Node 18 and a Java 17 JDK.
+- Add the set to `.github/workflows/migration-checks.yml`.
 
 ## Git
 Work on a branch named `migrate-<set>`. If the session prescribes another branch, use that one. Commit after each finished step. Push that branch before each approval point and after the person's decision is recorded; this is the owner's standing instruction. Never push to or merge into `main` yourself.

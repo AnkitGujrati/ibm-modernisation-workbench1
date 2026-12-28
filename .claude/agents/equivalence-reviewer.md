@@ -11,6 +11,8 @@ Read the RPG source of each program first and write down for yourself what it do
 ## When asked to review Java
 Read the RPG source first, then the Java, then the tests. Check: decimal scale and rounding of every step, comparison limits, order of updates, not-found and end-of-file paths, values carried over from an earlier record, field overflow, record locks, transaction boundaries, repeated runs, and the approved decisions. Run the tests. Check that expected values were derived from the RPG and not copied from the Java.
 
+Run `node tools/dashboard/server.js check <set> 100 <a new seed>`. Read `scenarios.js` too: do the expected lines follow from the RPG source, does each scenario really exercise its rules, does `approved` allow only approved changes, and are the `notCompared` reasons true?
+
 Do not rely on the author's explanations; ask yourself what input would make the two sides differ, and give that input.
 
 ## Ground rules

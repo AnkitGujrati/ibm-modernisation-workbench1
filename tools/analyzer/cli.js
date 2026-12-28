@@ -155,7 +155,7 @@ const cmds = {
   },
   status(name) {
     const R = load(), s = getSet(R, name), ex = f => fs.existsSync(path.join(s.dir, f)), ap = ex('approvals.json') ? readJson(path.join(s.dir, 'approvals.json')) : {};
-    const st = [['Scope: inventory', ex('scope.md')], ['Scope: dependencies', ex('scope.md') && /build order/i.test(fs.readFileSync(path.join(s.dir, 'scope.md'), 'utf8'))], ['Rules extracted', ex('rules.json')], ['RULES APPROVED BY A PERSON', !!ap.rules], ['Java written', fs.existsSync(path.join(ROOT, 'java', s.key, 'pom.xml'))], ['Tests and trace', ex('trace.json')], ['Review', ex('review.md')], ['RESULT APPROVED BY A PERSON', !!ap.result]]; let next = null;
+    const st = [['Scope: inventory', ex('scope.md')], ['Scope: dependencies', ex('scope.md') && /build order/i.test(fs.readFileSync(path.join(s.dir, 'scope.md'), 'utf8'))], ['Rules extracted', ex('rules.json')], ['RULES APPROVED BY A PERSON', !!ap.rules], ['Java written', fs.existsSync(path.join(ROOT, 'java', s.key, 'pom.xml'))], ['Tests and trace', ex('trace.json') && readJson(path.join(s.dir, 'trace.json')).some(t => t.tests && t.tests.length)], ['Side by side with RPG', ex('scenarios.js')], ['Review', ex('review.md')], ['RESULT APPROVED BY A PERSON', !!ap.result]]; let next = null;
     for (const [t, d] of st) { console.log((d ? '[x] ' : '[ ] ') + t); if (!d && !next) next = t; } console.log('Next: ' + (next || 'nothing, the set is complete'));
   }
 };
