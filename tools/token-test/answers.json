@@ -1,0 +1,27 @@
+{
+ "stock": {
+  "INVCNT": { "calls": ["INVPOST"], "reads": ["CNTFILE", "INVBAL"], "changes": { "CNTFILE": ["update"], "INVBAL": ["update"] }, "startedBy": ["MAINMNU"] },
+  "INVTRF": { "calls": ["GETNUM", "INVPOST"], "reads": ["INVBAL", "WHSMAST"], "changes": {}, "startedBy": ["TRFSTKC"] },
+  "INVVAL": { "calls": [], "reads": ["INVBAL", "ITEMMAST"], "changes": {}, "startedBy": ["MTHEND"] },
+  "ITMMNT": { "calls": [], "reads": ["ITEMMAST", "VENDMAST"], "changes": { "ITEMMAST": ["insert", "update"] }, "startedBy": ["MAINMNU"] },
+  "ITMPRC": { "calls": ["ERRLOGR"], "reads": ["ITEMMAST"], "changes": { "ITEMMAST": ["update"] }, "startedBy": ["CHGPRCC"] }
+ },
+ "customers": {
+  "CUSTMNT": { "calls": ["AUDLOGR"], "reads": ["CUSTMAST", "ORDHDR"], "changes": { "CUSTMAST": ["update"], "AUDITLOG": ["insert"] }, "startedBy": ["MAINMNU"] },
+  "CUSTINQ": { "calls": ["ORDINQ", "CUSTSTM", "CRDCHKR"], "reads": ["CUSTMAST"], "changes": {}, "startedBy": ["MAINMNU"] },
+  "CUSTLST": { "calls": [], "reads": ["CUSTMAST"], "changes": {}, "startedBy": ["MAINMNU"] },
+  "CUSTAGE": { "calls": [], "reads": ["ARINV", "CUSTMAST"], "changes": {}, "startedBy": ["MTHEND"] },
+  "CUSTSTM": { "calls": [], "reads": ["CUSTMAST", "ARINV"], "changes": {}, "startedBy": ["CUSTINQ"] },
+  "ARPAYP": { "calls": ["CUSTBAL", "GLPOST"], "reads": ["CASHRCPT", "ARINV"], "changes": { "CASHRCPT": ["update"], "ARINV": ["update"] }, "startedBy": ["MTHEND"] },
+  "ARDUNN": { "calls": ["AUDLOGR"], "reads": ["ARINV", "CUSTMAST"], "changes": { "ARINV": ["update"], "CUSTMAST": ["update"] }, "startedBy": ["NITEJOB"] }
+ },
+ "purchasing": {
+  "INVREO": { "calls": ["POCRT"], "reads": ["INVBAL", "ITEMMAST"], "changes": {}, "startedBy": ["NITEJOB"] },
+  "POCRT": { "calls": ["GETNUM"], "reads": ["VENDMAST", "ITEMMAST", "POHDR", "PODTL", "INVBAL"], "changes": { "POHDR": ["insert", "update"], "PODTL": ["insert"], "INVBAL": ["update"] }, "startedBy": ["INVREO"] },
+  "PORCV": { "calls": ["INVPOST", "GLPOST"], "reads": ["POHDR", "PODTL"], "changes": { "POHDR": ["update"], "PODTL": ["update"] }, "startedBy": ["RCVPOC"] },
+  "POLATE": { "calls": [], "reads": ["POHDR", "VENDMAST"], "changes": {}, "startedBy": ["MAINMNU"] },
+  "APMTCH": { "calls": ["GLPOST"], "reads": ["APINV", "POHDR", "PODTL", "VENDMAST"], "changes": { "APINV": ["update"], "VENDMAST": ["update"] }, "startedBy": ["MTHEND"] },
+  "APPAY": { "calls": ["GETNUM", "GLPOST"], "reads": ["APINV", "VENDMAST"], "changes": { "APINV": ["update"], "VENDMAST": ["update"] }, "startedBy": ["APPAYC"] },
+  "VNDLST": { "calls": [], "reads": ["VENDMAST"], "changes": {}, "startedBy": ["MAINMNU"] }
+ }
+}

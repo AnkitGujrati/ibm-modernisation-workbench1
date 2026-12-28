@@ -73,6 +73,7 @@ const cmds = {
   context <PGM> [--routine R] [--task explain|rules|java|tests] [--source]   smallest useful context
   source <PGM>                  compact numbered source
   find <words>                  routines that match words
+  ask <question>                who calls, changes or starts what, what runs when, what a change affects; with source lines
   check-rules <set>             proves that every rule cites real source and that no decision is missed
   render-rules <set>            writes rules.md for people from rules.json
   check-trace <set>             proves that every approved rule has Java code and a test
@@ -117,6 +118,7 @@ const cmds = {
   },
   source(n) { const R = load(), g = R.G.progs.get(up(n)); if (!g) die('no program ' + n); console.log(Ctx.compact(g.P)); },
   find(...w) { const R = load(); for (const h of Ctx.search(Ctx.buildIndex(R.G, R.D), w.join(' ')).slice(0, 10)) console.log(h.prog.padEnd(10) + h.routine.padEnd(16) + h.score.toFixed(1)); },
+  ask(...w) { const { build } = require('../system/model.js'), a = require('../system/answer.js').answer(build(), w.join(' ')); console.log(a.text.join('\n')); for (const s of a.sources) console.log('  ' + s.file + ' line ' + s.line + ': ' + s.code); },
   run(n, dir, jobDate, ...args) {
     if (!n || !dir || !/^\d{8}$/.test(jobDate || '')) die('use: run <PGM> <dataDir> <yyyymmdd> [parameters]');
     const { runPrograms } = require('./tables.js'); const R = load(); runPrograms(R, [[up(n), args]], dir, dir, jobDate); console.log('done');
@@ -155,10 +157,10 @@ const cmds = {
   },
   status(name) {
     const R = load(), s = getSet(R, name), ex = f => fs.existsSync(path.join(s.dir, f)), ap = ex('approvals.json') ? readJson(path.join(s.dir, 'approvals.json')) : {};
-    const st = [['Scope: inventory', ex('scope.md')], ['Scope: dependencies', ex('scope.md') && /build order/i.test(fs.readFileSync(path.join(s.dir, 'scope.md'), 'utf8'))], ['Rules extracted', ex('rules.json')], ['RULES APPROVED BY A PERSON', !!ap.rules], ['Java written', fs.existsSync(path.join(ROOT, 'java', s.key, 'pom.xml'))], ['Tests and trace', ex('trace.json')], ['Review', ex('review.md')], ['RESULT APPROVED BY A PERSON', !!ap.result]]; let next = null;
+    const st = [['Scope: inventory', ex('scope.md')], ['Scope: dependencies', ex('scope.md') && /build order/i.test(fs.readFileSync(path.join(s.dir, 'scope.md'), 'utf8'))], ['Rules extracted', ex('rules.json')], ['RULES APPROVED BY A PERSON', !!ap.rules], ['Java written', fs.existsSync(path.join(ROOT, 'java', s.key, 'pom.xml'))], ['Tests and trace', ex('trace.json') && readJson(path.join(s.dir, 'trace.json')).some(t => t.tests && t.tests.length)], ['Side by side with RPG', ex('scenarios.js')], ['Review', ex('review.md')], ['RESULT APPROVED BY A PERSON', !!ap.result]]; let next = null;
     for (const [t, d] of st) { console.log((d ? '[x] ' : '[ ] ') + t); if (!d && !next) next = t; } console.log('Next: ' + (next || 'nothing, the set is complete'));
   }
 };
-if (require.main !== module) module.exports = { load }; else {
+module.exports = { load }; if (require.main === module) {
 const [c, ...a] = process.argv.slice(2); (Object.prototype.hasOwnProperty.call(cmds, c || 'help') ? cmds[c || 'help'] : () => die('unknown command ' + c))(...a);
 }

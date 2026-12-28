@@ -1,0 +1,153 @@
+{
+ "ATTCNT-R01": {
+  "decision": "keep"
+ },
+ "ATTCNT-R02": {
+  "decision": "keep"
+ },
+ "ATTCNT-R03": {
+  "decision": "keep"
+ },
+ "ATTCNT-R04": {
+  "decision": "keep"
+ },
+ "ATTCNT-R05": {
+  "decision": "keep"
+ },
+ "ATTCNT-R06": {
+  "decision": "keep"
+ },
+ "ATTENT-R01": {
+  "decision": "change",
+  "note": "After a successful save or delete (all checks passed and the unit of work committed, also when the count is 0) clear the type. Number, dates and reason stay. After a failed check or a failed save nothing is cleared. The rest stays as it is."
+ },
+ "ATTENT-R02": {
+  "decision": "keep"
+ },
+ "ATTENT-R03": {
+  "decision": "keep"
+ },
+ "ATTENT-R04": {
+  "decision": "keep"
+ },
+ "ATTENT-R05": {
+  "decision": "keep"
+ },
+ "ATTENT-R06": {
+  "decision": "change",
+  "note": "The period is one setting for the set: a first and a last month (yyyymm), by default 202604 and 202612. It may cross a year end. Entry accepts dates from the first day of the first month to the last calendar day of the last month. The check, its place in the order of checks and the message stay the same, but the message shows the dates of the setting: with the default 'Dates must be from 20260401 to 20261231'. Past months are not locked."
+ },
+ "ATTENT-R07": {
+  "decision": "keep"
+ },
+ "ATTENT-R08": {
+  "decision": "keep"
+ },
+ "ATTENT-R09": {
+  "decision": "keep"
+ },
+ "ATTENT-R10": {
+  "decision": "keep"
+ },
+ "ATTENT-R11": {
+  "decision": "keep"
+ },
+ "ATTENT-R12": {
+  "decision": "keep"
+ },
+ "ATTENT-R13": {
+  "decision": "keep"
+ },
+ "ATTENT-R14": {
+  "decision": "keep"
+ },
+ "ATTENT-R15": {
+  "decision": "change",
+  "note": "One entry is one unit of work: all its days are saved or deleted, or none. If a row is locked by someone else or was added by someone else in the meantime (duplicate key), roll back everything and show the message 'Nothing saved, days in use. Try again' instead of stopping. Any other failure also rolls back everything and is reported as an error. If two users save the same day one after the other, the last one still wins."
+ },
+ "ATTINQ-R01": {
+  "decision": "change",
+  "note": "The period is one setting for the set: a first and a last month (yyyymm), by default 202604 and 202612. It may cross a year end. The inquiry accepts months inside that setting. The check stays the same and the message shows the months of the setting: with the default 'Months must be from 202604 to 202612'."
+ },
+ "ATTINQ-R02": {
+  "decision": "change",
+  "note": "The list starts with the first and last month of the period setting (default 202604 and 202612) instead of constants. The rest stays as it is."
+ },
+ "ATTINQ-R03": {
+  "decision": "change",
+  "note": "No limit of 500: every person on the attendance list is shown, in number order. The rest stays as it is."
+ },
+ "ATTINQ-R04": {
+  "decision": "keep"
+ },
+ "ATTINQ-R05": {
+  "decision": "change",
+  "note": "Follows from removing the limit: totals are not restricted to 5 digits and may pass 99999 without an error. The sums stay the same."
+ },
+ "ATTINQ-R06": {
+  "decision": "keep"
+ },
+ "ATTINQ-R07": {
+  "decision": "change",
+  "note": "Month steps follow the calendar: after month 12 comes month 01 of the next year, otherwise add 1. One line for every month, also without days. The rest stays as it is."
+ },
+ "ATTINQ-R08": {
+  "decision": "keep"
+ },
+ "ATTINQ-R09": {
+  "decision": "keep"
+ },
+ "ATTINQ-R10": {
+  "decision": "keep"
+ },
+ "ATTINQ-R11": {
+  "decision": "keep"
+ },
+ "ATTRPT-R01": {
+  "decision": "keep"
+ },
+ "ATTRPT-R02": {
+  "decision": "keep"
+ },
+ "ATTRPT-R03": {
+  "decision": "keep"
+ },
+ "ATTRPT-R04": {
+  "decision": "change",
+  "note": "Month steps follow the calendar: after month 12 comes month 01 of the next year, otherwise add 1; the loop always ends after PTO, also for 999999. Months without days still get no line. The rest stays as it is."
+ },
+ "ATTRPT-R05": {
+  "decision": "change",
+  "note": "The number of people and both totals are not restricted to 5 digits and may pass 99999 without losing digits. The sums stay the same."
+ },
+ "ATTRPT-R06": {
+  "decision": "keep"
+ },
+ "ATTRPT-R07": {
+  "decision": "keep"
+ },
+ "ATTRPT-R08": {
+  "decision": "keep"
+ },
+ "ATTMNU-R01": {
+  "decision": "change",
+  "note": "Clear the option after every choice, a refused one included, so that Enter does not carry out the last option again. The message stays visible. The rest stays as it is."
+ },
+ "ATTMNU-R02": {
+  "decision": "keep"
+ },
+ "ATTMNU-R03": {
+  "decision": "keep"
+ },
+ "ATTMNU-R04": {
+  "decision": "change",
+  "note": "Option 3 prints the first to the last month of the period setting (default 202604 to 202612). The user still does not choose the months on the menu. The option is cleared afterwards (ATTMNU-R01)."
+ },
+ "ATTMNU-R05": {
+  "decision": "change",
+  "note": "The message stays 'Report printed'. The option is cleared (ATTMNU-R01), so Enter alone no longer prints a second report."
+ },
+ "ATTMNU-R06": {
+  "decision": "keep"
+ }
+}

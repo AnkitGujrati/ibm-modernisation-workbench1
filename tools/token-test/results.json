@@ -1,0 +1,8 @@
+{
+ "groups": [
+  { "title": "Small correction after a pause", "rule": "Start a new small agent with only the finding, instead of waking the old agent",
+    "tasks": { "correction": { "name": "Correct a Java class", "with": "186 of 186 tests pass", "without": "186 of 186 tests pass" }, "newtest": { "name": "Write a test", "with": "Finds the old mistake", "without": "Finds the old mistake" } } },
+  { "title": "Finding facts in the RPG", "rule": "Ask the analyzer first, put commands together, report in one line, instead of reading the source files",
+    "tasks": { "stock": { "name": "5 stock programs", "with": "23 of 23 facts right", "without": "23 of 23 facts right" }, "customers": { "name": "7 customer programs", "with": "32 of 32 facts right", "without": "32 of 32 facts right" }, "purchasing": { "name": "7 purchasing programs", "with": "42 of 42 facts right", "without": "42 of 42 facts right" } } }
+ ]
+}

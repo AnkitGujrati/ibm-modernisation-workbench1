@@ -1,0 +1,15 @@
+{
+ "rules": {
+  "by": "Repository owner (AnkitGujrati), in chat",
+  "on": "2026-12-28",
+  "words": "done go ahead",
+  "inReplyTo": "Approve with the six changes I suggested / Keep all rules as they are / Change specific rules. The six changes had been asked about before as: Do you approve the 46 attendance rules with the six suggested changes, so the Java can start?",
+  "recordedAs": "All 46 rules approved with the six suggested changes (13 rules marked change, 33 keep). No separate name was given."
+ },
+ "result": {
+  "by": "Repository owner (AnkitGujrati), in chat",
+  "on": "2026-12-28",
+  "words": "Accept attendance",
+  "note": "Answer to: Do you accept the attendance result, with the report's page layout left for later? Open: page numbers and repeated headings (ATTRPT-R01, R06, R07), ATTINQ-R11 not compared, no run on an IBM i, no user screens."
+ }
+}
