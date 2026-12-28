@@ -1,0 +1,7 @@
+     A* ATEMP - People whose leave and WFH days are recorded
+     A                                      UNIQUE
+     A          R ATEMPR                    TEXT('People')
+     A            AEEMPN         7P 0       TEXT('Employee number')
+     A            AENAME        30A         TEXT('Name')
+     A            AEDEPT         3A         TEXT('Department')
+     A          K AEEMPN

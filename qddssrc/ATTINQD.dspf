@@ -1,0 +1,63 @@
+     A* ATTINQD - Who took how many days, and the months of one person
+     A                                      DSPSIZ(24 80 *DS3)
+     A                                      INDARA
+     A                                      PRINT
+     A                                      CA03(03 'Exit')
+     A                                      CA12(12 'Back')
+     A          R PEOSFL                    SFL
+     A            POPT           1A  B  8  3VALUES(' ' '5')
+     A            PEMPN          7S 0O  8  8EDTCDE(Z)
+     A            PNAME         30A  O  8 18
+     A            PDEPT          3A  O  8 50
+     A            PLEAV          5S 0O  8 57EDTCDE(3)
+     A            PWFH           5S 0O  8 66EDTCDE(3)
+     A          R PEOCTL                    SFLCTL(PEOSFL)
+     A                                      SFLSIZ(0501)
+     A                                      SFLPAG(0012)
+     A                                      OVERLAY
+     A  31                                  SFLDSP
+     A N32                                  SFLDSPCTL
+     A  32                                  SFLCLR
+     A  31                                  SFLEND(*MORE)
+     A                                  1 28'Who took how many days'
+     A                                      DSPATR(HI)
+     A                                  3  3'Months yyyymm, from'
+     A            QFROM          6Y 0B  3 24EDTCDE(Z)
+     A                                  3 32'to'
+     A            QTO            6Y 0B  3 36EDTCDE(Z)
+     A                                  5  3'Type 5 to see a list of months'
+     A                                  7  2'Opt'
+     A                                  7  8'Number'
+     A                                  7 18'Name'
+     A                                  7 50'Dept'
+     A                                  7 57'Leave'
+     A                                  7 68'WFH'
+     A          R PEOFTR
+     A                                 22 18'Total'
+     A            TLEAV          5S 0O 22 57EDTCDE(3)
+     A            TWFH           5S 0O 22 66EDTCDE(3)
+     A                                 23  2'Enter=Refresh   F3=Exit'
+     A                                      COLOR(BLU)
+     A            QMSG          60A  O 24  2
+     A          R MONSFL                    SFL
+     A            MMON           6S 0O  8  8EDTWRD('    -  ')
+     A            MLEAV          5S 0O  8 20EDTCDE(3)
+     A            MWFH           5S 0O  8 30EDTCDE(3)
+     A          R MONCTL                    SFLCTL(MONSFL)
+     A                                      SFLSIZ(0010)
+     A                                      SFLPAG(0009)
+     A                                      OVERLAY
+     A  33                                  SFLDSP
+     A N34                                  SFLDSPCTL
+     A  34                                  SFLCLR
+     A  33                                  SFLEND(*MORE)
+     A                                  1 30'Months of one person'
+     A                                      DSPATR(HI)
+     A            PEMPN          7S 0O  3  3EDTCDE(Z)
+     A            PNAME         30A  O  3 14
+     A                                  7  8'Month'
+     A                                  7 20'Leave'
+     A                                  7 32'WFH'
+     A          R MONFTR
+     A                                 23  2'Enter=Back   F3=Exit   F12=Back'
+     A                                      COLOR(BLU)
