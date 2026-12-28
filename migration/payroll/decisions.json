@@ -1,0 +1,140 @@
+{
+ "AUDLOGR-R01": {
+  "decision": "keep"
+ },
+ "AUDLOGR-R02": {
+  "decision": "keep"
+ },
+ "AUDLOGR-R03": {
+  "decision": "keep"
+ },
+ "AUDLOGR-R04": {
+  "decision": "keep"
+ },
+ "GLPOST-R01": {
+  "decision": "keep"
+ },
+ "GLPOST-R02": {
+  "decision": "keep"
+ },
+ "GLPOST-R03": {
+  "decision": "keep"
+ },
+ "GLPOST-R04": {
+  "decision": "keep"
+ },
+ "GLPOST-R05": {
+  "decision": "keep"
+ },
+ "GLPOST-R06": {
+  "decision": "keep"
+ },
+ "PAYCALC-R01": {
+  "decision": "keep"
+ },
+ "PAYCALC-R02": {
+  "decision": "keep"
+ },
+ "PAYCALC-R03": {
+  "decision": "keep"
+ },
+ "PAYCALC-R04": {
+  "decision": "keep"
+ },
+ "PAYCALC-R05": {
+  "decision": "keep"
+ },
+ "PAYCALC-R06": {
+  "decision": "keep"
+ },
+ "PAYCALC-R07": {
+  "decision": "keep"
+ },
+ "PAYCALC-R08": {
+  "decision": "keep"
+ },
+ "PAYCALC-R09": {
+  "decision": "keep"
+ },
+ "PAYCALC-R10": {
+  "decision": "keep"
+ },
+ "PAYCALC-R11": {
+  "decision": "keep"
+ },
+ "PAYCALC-R12": {
+  "decision": "keep"
+ },
+ "PAYCALC-R13": {
+  "decision": "change",
+  "note": "Write the pay record and mark its time card in one transaction per card: both are saved or neither. Order and values stay the same. If one card fails, that card is rolled back and the run stops with an error; cards already saved stay saved."
+ },
+ "PAYCALC-R14": {
+  "decision": "keep"
+ },
+ "EMPMNT-R01": {
+  "decision": "keep"
+ },
+ "EMPMNT-R02": {
+  "decision": "keep"
+ },
+ "EMPMNT-R03": {
+  "decision": "keep"
+ },
+ "EMPMNT-R04": {
+  "decision": "keep"
+ },
+ "EMPMNT-R05": {
+  "decision": "keep"
+ },
+ "EMPMNT-R06": {
+  "decision": "keep"
+ },
+ "EMPMNT-R07": {
+  "decision": "keep"
+ },
+ "EMPMNT-R08": {
+  "decision": "keep"
+ },
+ "EMPMNT-R09": {
+  "decision": "change",
+  "note": "Save the employee change and its audit record in one transaction: both or neither."
+ },
+ "EMPMNT-R10": {
+  "decision": "keep"
+ },
+ "PAYREG-R01": {
+  "decision": "keep"
+ },
+ "PAYREG-R02": {
+  "decision": "keep"
+ },
+ "PAYREG-R03": {
+  "decision": "keep"
+ },
+ "PAYREG-R04": {
+  "decision": "keep"
+ },
+ "PAYREG-R05": {
+  "decision": "keep"
+ },
+ "PAYREG-R06": {
+  "decision": "keep"
+ },
+ "PAYREG-R07": {
+  "decision": "keep"
+ },
+ "PAYREG-R08": {
+  "decision": "keep"
+ },
+ "PAYREG-R09": {
+  "decision": "keep"
+ },
+ "PAYREG-R10": {
+  "decision": "keep"
+ },
+ "PAYREG-R11": {
+  "decision": "change",
+  "note": "Make the three ledger postings in one transaction: all are saved or none. Amounts, accounts and order stay the same."
+ }
+}

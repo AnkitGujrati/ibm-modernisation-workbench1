@@ -76,6 +76,7 @@ const cmds = {
   check-rules <set>             proves that every rule cites real source and that no decision is missed
   render-rules <set>            writes rules.md for people from rules.json
   check-trace <set>             proves that every approved rule has Java code and a test
+  run <PGM> <dataDir> <jobDate> [parameters]   execute the RPG source itself on CSV tables (batch programs only)
   status <set>                  which stage a set is in`); },
   connect(url, ...rest) {
     if (!url) die('give a Git address, for example https://github.com/owner/name');
@@ -116,6 +117,10 @@ const cmds = {
   },
   source(n) { const R = load(), g = R.G.progs.get(up(n)); if (!g) die('no program ' + n); console.log(Ctx.compact(g.P)); },
   find(...w) { const R = load(); for (const h of Ctx.search(Ctx.buildIndex(R.G, R.D), w.join(' ')).slice(0, 10)) console.log(h.prog.padEnd(10) + h.routine.padEnd(16) + h.score.toFixed(1)); },
+  run(n, dir, jobDate, ...args) {
+    if (!n || !dir || !/^\d{8}$/.test(jobDate || '')) die('use: run <PGM> <dataDir> <yyyymmdd> [parameters]');
+    const { runPrograms } = require('./tables.js'); const R = load(); runPrograms(R, [[up(n), args]], dir, dir, jobDate); console.log('done');
+  },
   'check-rules'(name) {
     const R = load(), s = getSet(R, name), rules = readJson(path.join(s.dir, 'rules.json')), bad = [], ids = new Set(), cited = new Map(s.all.map(n => [n, new Set()]));
     if (!Array.isArray(rules)) die('rules.json must be a list');
@@ -145,6 +150,7 @@ const cmds = {
     const file = (dirs, cls) => { const k = dirs + cls; if (!src.has(k)) { let hit = null; (function w(d) { if (!fs.existsSync(d)) return; for (const f of fs.readdirSync(d)) { const p = path.join(d, f); if (fs.statSync(p).isDirectory()) w(p); else if (f === cls + '.java') hit = fs.readFileSync(p, 'utf8'); } })(path.join(ROOT, 'java', s.key, dirs)); src.set(k, hit); } return src.get(k); };
     const has = (dirs, ref) => { const [c, m] = String(ref).split('#'), t = file(dirs, c); return !!t && !!m && new RegExp('\\b' + m.replace(/\W/g, '') + '\\s*\\(').test(t); };
     for (const r of rules) { const d = dec[r.id]; if (!d) { bad.push(r.id + ': no decision'); continue; } if (d.decision === 'drop') continue; const t = by.get(r.id); if (!t) { bad.push(r.id + ': not traced'); continue; } if (!(t.java || []).length) bad.push(r.id + ': no Java method'); if (!(t.tests || []).length) bad.push(r.id + ': no test'); for (const j of t.java || []) if (!has('src/main', j)) bad.push(r.id + ': Java method not found: ' + j); for (const j of t.tests || []) if (!has('src/test', j)) bad.push(r.id + ': test not found: ' + j); }
+    tr.filter(t => t.deferred).forEach(t => console.log('NOT COMPLETE ' + t.rule + ': ' + t.deferred));
     bad.forEach(b => console.log('WRONG ' + b)); console.log(rules.length + ' rules checked\nRESULT: ' + (bad.length ? 'FAIL' : 'PASS')); process.exitCode = bad.length ? 1 : 0;
   },
   status(name) {
@@ -153,4 +159,6 @@ const cmds = {
     for (const [t, d] of st) { console.log((d ? '[x] ' : '[ ] ') + t); if (!d && !next) next = t; } console.log('Next: ' + (next || 'nothing, the set is complete'));
   }
 };
+if (require.main !== module) module.exports = { load }; else {
 const [c, ...a] = process.argv.slice(2); (Object.prototype.hasOwnProperty.call(cmds, c || 'help') ? cmds[c || 'help'] : () => die('unknown command ' + c))(...a);
+}
