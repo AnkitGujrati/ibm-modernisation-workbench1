@@ -56,6 +56,8 @@ Open http://localhost:4173. The page tests every rule of a set through the RPG s
 
 Each set describes its tests in `migration/<set>/scenarios.js`: `scenarios` (input, the rules it tests, and lines worked out from the RPG source that must appear), `notCompared` (rules without a scenario, with the reason), `approved` (differences on the screens that an approved change causes everywhere), `forms`, `random`, and `rpg`, `javaInput`, `javaOutput` and `before`, which run both sides and turn their output into the same kind of lines.
 
+`node tools/tokens.js` reads Claude Code's logs and writes `tokens.json`: how many tokens the agents of each set used, how many were reused, and how many were sent again. The dashboard shows it. Run it in the session that did the migration, because the logs stay on that machine.
+
 ## Proof that Java and RPG match
 
 | Command | What it proves |

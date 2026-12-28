@@ -87,9 +87,15 @@ class Engine {
     });
     return { rows: list, junit: j && { when: j.when, passed: j.passed, failed: j.failed, skipped: j.skipped } };
   }
+  /* what the agents of this set used, from migration/tokens.json (tools/tokens.js) */
+  tokens() {
+    const f = path.join(ROOT, 'migration', 'tokens.json'), { input, cost, add, summary } = require('../tokens.js'), d = fs.existsSync(f) ? json(f) : { agents: [] }, l = d.agents.filter(a => a.set === this.set); if (!l.length) return null;
+    const all = add(l), by = [...new Set(l.map(a => a.agent))].map(n => { const x = add(l.filter(a => a.agent === n)); return { agent: n, input: input(x), reused: x.reused, sent: input(x) - x.reused, output: x.output, resent: x.resent }; }).sort((a, b) => b.input - a.input);
+    return { ...summary(all), by, resent: all.resent, resentPercent: Math.round(100 * all.resent * (d.rate.write5m - d.rate.reused) / cost(all)), contexts: l.reduce((n, a) => n + a.largest, 0), report: Math.round(all.report / 4), agents: l.length };
+  }
   async full(runs = 40, seed = 1) {
     const results = await this.runAll(this.mod.scenarios), random = await this.random(runs, seed), x = this.rows(results);
-    return { set: this.set, title: this.mod.title, when: new Date().toISOString(), rules: x.rows, junit: x.junit, scenarios: results, random, forms: (this.mod.forms || []).map(({ build, ...f }) => f), columns: this.mod.columns || {}, screens: this.mod.screens || {}, titles: this.mod.titles || {} };
+    return { set: this.set, tokens: this.tokens(), title: this.mod.title, when: new Date().toISOString(), rules: x.rows, junit: x.junit, scenarios: results, random, forms: (this.mod.forms || []).map(({ build, ...f }) => f), columns: this.mod.columns || {}, screens: this.mod.screens || {}, titles: this.mod.titles || {} };
   }
 }
 module.exports = { Engine, sets, ROOT };
