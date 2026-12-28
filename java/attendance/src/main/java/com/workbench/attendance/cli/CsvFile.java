@@ -64,7 +64,7 @@ class CsvFile {
     }
 
     private static String line(List<Object> values) {
-        // Values are numbers and texts that were read from such a file, so none contains a comma.
+        // No value contains a comma: texts were read from such a file, or ScriptedScreens has checked them.
         return String.join(",", values.stream().map(String::valueOf).toList());
     }
 }
