@@ -58,6 +58,9 @@ Each set describes its tests in `migration/<set>/scenarios.js`: `scenarios` (inp
 
 `node tools/tokens.js` reads Claude Code's logs and writes `tokens.json`: how many tokens the agents of each set used, how many were reused, and how many were sent again. The dashboard shows it. Run it in the session that did the migration, because the logs stay on that machine.
 
+### Token test: with and without the saving rules
+Two agents get the same task, one with the saving rules and one without. `tools/token-test/task.md` holds the task and both sets of rules. To repeat it, ask Claude Code: "Run the token test for <set>". The first words of each agent's message must be `Token test: <set>, with rules` or `Token test: <set>, without rules`; `node tools/tokens.js` finds the runs by them. Then `node tools/token-test/grade.js <folder>` checks the answers against `answers.json`, which was read from the source by hand. What the answers were worth goes into `tools/token-test/results.json`, and the dashboard shows both. More runs of the same task are averaged.
+
 ## Proof that Java and RPG match
 
 | Command | What it proves |

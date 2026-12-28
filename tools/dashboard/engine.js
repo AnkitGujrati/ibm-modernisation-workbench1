@@ -93,9 +93,16 @@ class Engine {
     const all = add(l), by = [...new Set(l.map(a => a.agent))].map(n => { const x = add(l.filter(a => a.agent === n)); return { agent: n, input: input(x), reused: x.reused, sent: input(x) - x.reused, output: x.output, resent: x.resent }; }).sort((a, b) => b.input - a.input);
     return { ...summary(all), by, resent: all.resent, resentPercent: Math.round(100 * all.resent * (d.rate.write5m - d.rate.reused) / cost(all)), contexts: l.reduce((n, a) => n + a.largest, 0), report: Math.round(all.report / 4), agents: l.length };
   }
+  /* the same task with and without the saving rules: tools/token-test */
+  tokenTest() {
+    const f = path.join(ROOT, 'migration', 'tokens.json'), g = path.join(__dirname, '..', 'token-test', 'results.json'); if (!fs.existsSync(f) || !fs.existsSync(g)) return null;
+    const { input, total } = require('../tokens.js'), tests = json(f).tests || [], side = (task, rules) => { const l = tests.filter(t => t.task === task && t.rules === rules), n = l.length; return n ? { runs: n, cost: l.reduce((s, t) => s + total(t), 0) / n, input: l.reduce((s, t) => s + input(t), 0) / n, output: l.reduce((s, t) => s + t.output, 0) / n } : null; };
+    const less = (a, b) => Math.round(100 * (1 - a / b)), groups = json(g).groups.map(x => { const rows = Object.entries(x.tasks).map(([k, t]) => ({ name: t.name, w: side(k, true), o: side(k, false), qw: t.with, qo: t.without })).filter(r => r.w && r.o).map(r => ({ ...r, less: less(r.w.cost, r.o.cost) })), sum = s => rows.reduce((n, r) => n + r[s].cost, 0); return { title: x.title, rule: x.rule, rows, less: less(sum('w'), sum('o')) }; }).filter(x => x.rows.length);
+    return groups.length ? { groups, runs: tests.length } : null;
+  }
   async full(runs = 40, seed = 1) {
     const results = await this.runAll(this.mod.scenarios), random = await this.random(runs, seed), x = this.rows(results);
-    return { set: this.set, tokens: this.tokens(), title: this.mod.title, when: new Date().toISOString(), rules: x.rows, junit: x.junit, scenarios: results, random, forms: (this.mod.forms || []).map(({ build, ...f }) => f), columns: this.mod.columns || {}, screens: this.mod.screens || {}, titles: this.mod.titles || {} };
+    return { set: this.set, tokens: this.tokens(), tokenTest: this.tokenTest(), title: this.mod.title, when: new Date().toISOString(), rules: x.rows, junit: x.junit, scenarios: results, random, forms: (this.mod.forms || []).map(({ build, ...f }) => f), columns: this.mod.columns || {}, screens: this.mod.screens || {}, titles: this.mod.titles || {} };
   }
 }
 module.exports = { Engine, sets, ROOT };

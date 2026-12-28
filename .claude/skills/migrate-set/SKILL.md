@@ -30,7 +30,7 @@ Always start with `node tools/analyzer/cli.js status <set>` and carry on from th
 - Give an agent the set name, its step and the findings it must fix. Do not paste source; the agents fetch what they need.
 - After every step run the check yourself. An agent saying it passed is not enough.
 - Send findings back to the agent that made the mistake, at most three rounds. Then show the person what is still open.
-- Save tokens without checking less. An agent's stored context expires after about five minutes; waking it later sends everything again. So for a small correction after a longer pause, start a new agent of the same kind with only the finding and the file names. Continue the old agent when it is still fresh or the work needs what it knows. Agents run long checks in parallel, so one command stays under five minutes. Never skip a review, a test or a source file to save tokens.
+- Save tokens without checking less. An agent's stored context expires after about five minutes; waking it later sends everything again. So for a small correction after a longer pause, start a new agent of the same kind with only the finding and the file names. Continue the old agent when it is still fresh or the work needs what it knows. Agents run long checks in parallel, so one command stays under five minutes. Never skip a review, a test or a source file to save tokens. The measured effect is in `migration/README.md` under "Token test"; run that test only when the person asks, because it costs tokens itself.
 - Save the reviewer's report as `review-rules.md` or `review.md` in `migration/<set>/`.
 
 ## Approval points
