@@ -28,7 +28,7 @@ class Engine {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'dashboard-'));
     return new Promise((ok, no) => {
       const args = this.mod.javaInput(sc, d), p = spawn('java', ['-Xshare:auto', '-XX:TieredStopAtLevel=1', '-cp', this.classes, ...args], { env }); let err = '', killed = false; const t = setTimeout(() => { killed = true; p.kill(); }, 60000);
-      p.stderr.on('data', x => err += x); p.on('error', no); p.on('close', code => { clearTimeout(t); try { ok(Object.assign({ error: killed ? 'stopped after 60 seconds' : code ? err.trim().split('\n')[0] || 'exit code ' + code : '' }, this.mod.javaOutput(sc, d))); } catch (e) { ok({ rows: [], tables: [], error: err.trim() || e.message }); } });
+      p.stderr.on('data', x => err += x); p.on('error', no); p.on('close', (code, signal) => { clearTimeout(t); try { ok(Object.assign({ error: killed ? 'stopped after 60 seconds' : code || signal ? err.trim().split('\n')[0] || (signal ? 'the Java process was ended from outside (' + signal + ')' : 'exit code ' + code) : '' }, this.mod.javaOutput(sc, d))); } catch (e) { ok({ rows: [], tables: [], error: err.trim() || (signal ? 'the Java process was ended from outside (' + signal + ')' : e.message) }); } });
     }).finally(() => fs.rmSync(d, { recursive: true, force: true }));
   }
   /* lines up both outputs; a difference that an approved change explains is named, anything else is DIFFERENT */

@@ -186,16 +186,20 @@ public class DayInquiryServiceTest extends EveryStore {
                 month(202610, 0, 0), month(202611, 0, 0), month(202612, 1, 0)))), user.months);
     }
 
-    /** R07, changed: after 202612 comes 202701, not 202613 to 202700. */
+    /**
+     * R07, L119-L128, changed: after 202612 comes 202701, not 202613 to 202700. L121 counts one month at a time, so
+     * the leave of 1 February is not in the January line: that shows 0 leave.
+     */
     @Test
     public void monthStepsFollowTheCalendar() {
         db.add(ANNA);
         add(1, "L", 20261231);
         add(1, "W", 20270101);
+        add(1, "L", 20270201);
         ScriptedUser user = run(OVER_YEAR_END,
                 new ScriptedUser().list(202611, 202702, 1).monthsKey(ScreenKey.ENTER).leaveList());
         assertEquals(List.of(new PersonMonths(ANNA, List.of(month(202611, 0, 0), month(202612, 1, 0),
-                month(202701, 0, 1), month(202702, 0, 0)))), user.months);
+                month(202701, 0, 1), month(202702, 1, 0)))), user.months);
     }
 
     /** R08, L18 and L102: F12 is never tested, so it goes on to the next chosen person like Enter. */

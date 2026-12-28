@@ -1,150 +1,166 @@
-# Attendance: independent review of the rules
+# Attendance: independent review of the Java
 
 ## Round 1
 
-**Verdict: REJECT.** The corrections are small. One rule makes a false statement (finding 1) and one stored-data effect is missing (finding 2). Fix both, and preferably 3 to 5, before the owner approves. Everything else is precision or an extra question.
+**Verdict: REJECT, because of the side-by-side check. I found no wrong result in the Java.**
 
-I read the RPG and DDS source and noted the behaviour before opening `rules.json`. I changed nothing in the repository.
+The dashboard can show "changed as approved" when the Java is wrong in one of the 13 changed rules. I removed the transaction for ATTENT-R15 in a scratch copy. Half an entry was then saved, and the dashboard still said PASS. The Java tests do catch this fault, but the owner approves from the dashboard, and `migration/README.md` says a changed rule differs "exactly where you approved a change". Fix finding 1. Findings 2 to 4 are small and worth fixing with it.
+
+The Java itself could be accepted as built and tested on H2, with the page layout deferred. It is not ready for cut-over.
 
 ## Findings
 
-| # | Severity | Rule | Source lines | What differs | Input that shows it |
+| # | Severity | Rule or class | RPG lines | What differs | Input that shows it |
 | --- | --- | --- | --- | --- | --- |
-| 1 | Medium | ATTCNT-R01 | ATTCNT 15-17, 18-22 | **Wrong.** The rule says "a month that does not exist ... gives 0 days". That holds only when the range covers no real date. The limits are plain numbers, so a non-existing month at either end of a wider range still counts every real date between them. Java that returns 0 for an invalid month would follow the rule and differ from the RPG. | Employee 1001, sample data, PFROM 202600, PTO 202612 (or 202699). The range is 20260000 to 20261299 (or 20269999). RPG gives 9 L and 10 W; the rule gives 0 and 0. Only 202613 to 202613 gives 0. ATTINQ and the menu cannot send this; a direct call of ATTRPT or ATTCNT can. |
-| 2 | Medium | ATTENT-R10, ATTENT-R11 (missing) | ATTENT 90, 98; ATTENTD.dspf 20 | **Missing.** NREAS has no CHECK(LC), so the 5250 screen turns the typed reason into capitals before it is stored. ATTENT-R08 says this for NTYPE only. R10 and R11 say just `ADREAS = NREAS`. Payroll had the same omission (EMPMNT-R07 in `migration/payroll/review.md`). Mark it "to verify on the IBM i", as R08 does. | Type L, reason `Family`. The RPG stores `FAMILY`; Java built from the rule stores `Family`. The sample data has mixed case because SQL loaded it. |
-| 3 | Medium | ATTMNU-R01, R04, R05 (missing) | ATTMNU 21-39; ATTMNUD.dspf 13 | **Missing.** MOPT is an input/output field and is never cleared, so the last option stays on the menu. The rules mention retained values for the entry screen (ATTENT-R01) but not here. | Option 3, Enter, then Enter again. The report prints a second time, with the same message "Report printed". |
-| 4 | Medium | ATTENT-R01 (consequence and question missing) | ATTENT 22-32, 86-87; ATTENTD.dspf 10-20 | **Imprecise.** The rule covers pressing Enter again on the same entry. It does not say that type D, the dates and the reason also carry over to the next person. There is no confirmation, so this can lose data. | Delete 1001 for 20260414. Then type only number 1002 and dates 20260416 to 20260416, meaning to add leave. Type is still D, so the existing leave day of 1002 is deleted: "1 days deleted". |
-| 5 | Low | ATTINQ-R05; question of ATTRPT-R05 | ATTINQ 89-90; ATTCNT 24-29; ATTRPT 23-24 | **Inconsistent.** "500 people with at most 197 working days each stay below that" assumes no weekend rows. ATTCNT-R02 says weekend rows are counted if another tool added them. April to December has 275 calendar days, so 500 people can reach 137,500. The report question has the same assumption. | 500 people with an L row on all 275 days. TLEAV passes 99999 and ATTINQ stops with an error. ATTRPT prints 37500 instead of 137500. |
-| 6 | Low | ATTENT-R07 | ATTENT 59, 63 | **Imprecise.** The rule describes only one of two mirrored cases. A last day before 1 April 2026 with a first day inside the period also gives "From date is after to date", not the period message. | NFROM 20260501, NTO 20260301. |
-| 7 | Low | ATTENT-R02 | ATTENT 42-46, 86-87 | **Missing consequence.** The check also applies to type D. Days of a person who was removed from ATEMP can therefore not be deleted or corrected on the screen. | Remove 1001 from ATEMP, then enter 1001, 20260414 to 20260414, type D. Result: "Employee not found", and the row stays. |
-| 8 | Low | ATTENT-R03 | ATTENT 41, 47; ATTENTD.dspf 11 | **Imprecise.** While a new number is typed, the name of the previous person is still shown beside it until Enter. The question also says the name appears "only after the days have been saved". That is true only when all checks pass; with a failed check the name appears and nothing is saved. | Save for 1001, then type 1002. "Asha Rao" is still shown. Separately: 1002 with a blank type shows "Ben Carter" and saves nothing. |
-| 9 | Low | ATTINQ-R07 | ATTINQ 118, 132; ATTINQD.dspf 56-57 | **Missing output.** The months screen also shows the person's number and name (PEMPN, PNAME) in its heading. | Option 5 on 1001. |
-| 10 | Low | ATTINQ-R03, R05, R06 | ATTINQ 78, 94; ATTINQD.dspf 18, 37-38 | **Missing.** The rules do not say what the user sees when ATEMP is empty: no lines, totals 0 and no message. ATTRPT-R02 does state this for the report. | Empty ATEMP, menu option 2. |
-| 11 | Low | ATTRPT-R04 and ATTINQ-R07 | ATTRPT 29, 42; ATTINQ 120, 127 | **Imprecise.** Across a year end the loop runs through months 13 to 99 and also month 00 of the next year. In ATTRPT, PTO 999999 never ends: adding 1 to 999999 in a 6-digit field gives 0 under the default compiler setting. | ATTRPT called directly with 202612 and 202701 tries 202613 to 202699 and 202700. PTO 999999 loops. Neither is possible from the menu. |
+| 1 | **High** (proof, not Java) | `tools/dashboard/engine.js`, `run()`; scenarios with `changed` | ATTENT 80-104; ATTINQ 78, 119-128 | For a scenario with `changed`, any difference counts as approved once the `expect` lines are present. Extra, missing or wrong lines are not reported. If both sides give the same wrong line, that is not reported either. | See "Faults the dashboard missed". |
+| 2 | Medium | ATTRPT-R06, R07, page number of R01 | ATTRPT 3, 25, 39, 46, 50-55 | Approved as "keep", but the Java has no pages, repeated heading or page number. This is stated openly in the code, `trace.json` and `notCompared`. I found no owner decision on the deferral. | A report longer than one page. |
+| 3 | Low | Dashboard report form; emulator step limit | ATTRPT 28-43 | The form accepts any months, and the emulator runs inside the server process without a time limit. The page cannot respond meanwhile. | 202604 to 209912 took 16 seconds for the RPG side. 999999 to 999999 with one person had not ended after about 8 minutes; the RPG loop is endless there. Avoid this in a demonstration. |
+| 4 | Low | Emulator `screenAsk`, capitals | ATTENTD.dspf 20; ATTENT 90, 98 | The emulator uses JavaScript capitals, so one letter can become two. The Java keeps the length, which is the more plausible 5250 behaviour. The dashboard reports a false difference. | Reason `Straße`: emulator `STRASSE`, Java `STRAßE`. |
+| 5 | Low | Emulator `read()` for typed text | ATTENTD.dspf 17 | Text that is too long is cut and then saved; the Java refuses it. A 5250 field cannot send it, but the dashboard form can. | Type `LW`: the emulator saves L, the Java stops. |
+| 6 | Low | `server.js check`, `junit()` | - | RESULT includes the last saved Maven results, even if the source changed later. An old failure or an old pass can decide the result. | Change the Java, then run `check` without `mvn test`. |
+| 7 | Low | `ScriptedScreens.askOption` | ATTMNU 21-39 | The `0` in `MENU\|0` is a constant in the test adapter. The scenarios for ATTMNU-R01 and R05 therefore prove little about the real menu. The rule rests on the `MenuScreen` contract, which the later screen must follow. | Option 3, then Enter. |
+| 8 | Low | `JdbcUnitOfWork.execute` | ATTENT 80-104 | If the commit succeeds but switching auto-commit back fails, the user gets an error although everything was saved. | Connection lost just after the commit. Found by reading, not run. |
+| 9 | Low | `notCompared` | ATTRPT 29, 42; 22 | Two parts are compared nowhere and not listed: the loop ending at 999999 (ATTRPT-R04), and more than 99,999 people (ATTRPT-R05). Java tests cover both. | ATTRPT 999912 to 999999. |
 
-## Questions to add
-1. **Repeated entry (findings 3 and 4):** Should the type, the dates and the menu option be cleared after each action? Today a second Enter prints again, and a leftover D deletes days of the next person.
-2. **Reason (finding 2):** Should the reason be kept as typed or stored in capitals as today? No screen or report in the set shows it. Is it needed?
-3. **People:** Who adds, changes and removes people in ATEMP, and should the list come from the payroll employee master? `scope.md` gaps 1 and 2 raise this, but no rule carries the question, so the owner is not asked. ATTRPT-R02 asks only about people who leave.
-4. **Half days:** ATTCNT-R03 and R04 state that there are none. One row per date also means a day cannot be part leave and part work from home. Should that stay?
+### Faults the dashboard missed
 
-The existing questions are otherwise relevant and follow from the source.
+Each fault was put into the Java in a scratch copy. The dashboard ran without old Maven results.
 
-## What I checked and found correct
-- **ATTCNT:** key positioning, both range ends included, stop at the first later date, end of file, counters reset on every call, and other codes ignored. All arithmetic is on whole numbers and fits its fields, so no rounding applies.
-- **ATTENT:** order of the checks (person, from date, to date, period, order, type), both limits allowed, weekend calculation, replace, add and delete paths, count and message text, locks, duplicate key and partly saved ranges. I recalculated 197 Monday-to-Friday dates.
-- **ATTINQ:** month check, new months used before option 5, rejected months replaced by the last accepted ones, limit of 500, option 5 for several people, and F3 and F12 on both screens.
-- **ATTRPT:** heading, person and month lines, totals taken from the whole-period call, page overflow before person and month lines but not before the totals, and an empty table.
-- **ATTMNU:** all options, the fixed months and the message texts.
-- **Overflow:** the difference is stated correctly. The free-format total in ATTINQ stops with an error; the fixed-format total in ATTRPT loses its high digits.
-- **Sample data:** 243 rows (96 L, 147 W), no weekend dates and no duplicate keys, as `scope.md` says.
-- **Tools:** `check-rules attendance` passes (46 rules, 46 of 46 lines). It proves coverage, not wording. `rules.md` matches `rules.json`; I rendered it again in a scratch copy and found no difference.
+| Fault | Dashboard | Java tests |
+| --- | --- | --- |
+| No transaction in `DayEntryService` (ATTENT-R15) | **PASS** | 19 failures |
+| Person 250 missing from a list of 501 (ATTINQ-R03) | **PASS** | 2 failures |
+| December counted wrongly when the months cross a year end (ATTINQ-R07) | **PASS** | 2 failures |
 
-## Limits of this review
-- **The emulator cannot run this set today.** `run ATTRPT` stops with "ATTCNT L18 SETLL: only *LOVAL is supported". My inputs above are worked out by hand from the source. The emulator needs keyed SETLL and READE before the Java step can compare ATTCNT and ATTRPT with the RPG.
-- **Screen behaviour is not proven by the repository:** capitals, values kept on the screen, and no data sent with F12. It follows from the DDS and normal 5250 behaviour. Check it on an IBM i.
-- The README says the programs have not been compiled on an IBM i, so there is no real output to compare with.
+In the first case both sides kept `ATDAY|1001|20260420|L|TRIP`, although the Java must save nothing. The scenario's result was "changed", with no note.
+
+The dashboard did catch the other six faults:
+- Saturdays saved
+- type not cleared
+- wrong order of the date checks
+- F12 ending the inquiry
+- no calendar step after December
+- upper date limit 31 instead of 99
+
+**Suggested fix:** for a changed scenario, compare the complete Java output, and the complete RPG output, with the expected lines. Or list each allowed difference and report every other one. Then repeat the three faults above.
+
+## Java against the RPG
+
+I read the RPG first and then the Java. These match the RPG or the approved change:
+
+- **ATTCNT:** plain-number limits, both ends included, other codes ignored, counters start at 0.
+- **ATTENT:** order of checks, name shown, weekends, replace, add, delete, count and messages. The type is cleared only after success, also with 0 days.
+- **ATTENT-R15:** one transaction per entry, rollback on a locked row or duplicate key, and other failures passed on as errors. A failed rollback is not reported as "Nothing saved".
+- **ATTINQ:** new months apply before option 5, refused months keep the old ones, F3 and F12 on both screens, no limit of 500.
+- **ATTRPT:** totals come from the whole-period call, there are no lines for empty months, and calendar steps always end.
+- **ATTMNU:** options, messages and period setting.
+- **Arithmetic:** whole numbers only, so there is no rounding. No overflow was found within the field sizes.
+
+**Tests:** expected values are worked out from the RPG, with line numbers and calendar arithmetic, not copied from the Java.
+
+## The emulator
+
+For what these five programs use, it follows the RPG rules as I know them:
+- **Files:** keyed SETLL and READE, CHAIN, READ
+- **Screens:** READC, clearing and writing of subfiles, F3 and F12 sending no data
+- **Dates and procedures:** TEST(DE), %DIFF, %REM, procedures
+- **Overflow:** fixed-format ADD drops high digits, EVAL stops
+
+To rule out agreement for the wrong reason, I wrote a separate model of the programs from the source. In 500 random cases (20,545 lines), the model, the emulator and the Java agreed, allowing for the approved changes. The cases included unsorted people, number 0, weekend rows, odd codes, untouched fields and months such as 202600.
+
+These gaps do not affect the set today:
+- WRITE never fails on a duplicate key. ATTENT writes only after a CHAIN that found nothing.
+- Page overflow is not modelled, so *IN80 is never set.
+- Parameter sizes between programs are not checked. I compared them by hand and they match.
+
+## Scenarios
+
+- **Expected lines:** those I checked follow from the source. I recounted the sample data: 96 L and 147 W in total, 9 and 10 for 1001.
+- **`approved`:** allows only the cleared type after a save or delete, and the cleared menu option. The gap is in the engine (finding 1).
+- **`notCompared`:** the reasons given are true; finding 9 lists what is missing.
+- **ATTINQ-R07 across a year end:** the RPG side only shows that the months are refused, not months 13 to 99. The program cannot reach those.
+
+## What I ran
+
+| Check | Result |
+| --- | --- |
+| `mvn -f java/attendance/pom.xml test` | 182 passed, 0 failed, 0 skipped |
+| Emulator tests | 14 passed |
+| `check attendance 100` with seeds 73519, 90210 and 31337 | PASS, 0 different |
+| `check-rules`, `check-trace` | PASS; ATTRPT-R01, R06 and R07 shown as NOT COMPLETE |
+
+The repository moved from baa9858 to 5d3a113 during the review. The Java, RPG, scenarios, `engine.js` and `run.js` did not change. Seed 31337 ran on the new commit. I changed no tracked files.
+
+## Before the owner accepts
+
+- Fix finding 1.
+- Ask the owner to accept that page layout is deferred (finding 2).
+
+## Before cut-over, on an IBM i
+
+- Run the Db2 lock clauses, `WITH UR` and the SQL states; they have only been checked as text.
+- Start journaling for ATDAY. ATTBLD does not do it, and the transaction needs it.
+- With `WITH UR`, a count can include days of an entry that is then undone.
+- Check capitals, F12, values that stay on the screen, and that indicator 31 keeps its value after EXFMT (ATTINQ line 52).
+- Real screens, a printed report and start-up code that connects the JDBC classes to a database do not exist yet.
 
 ## Round 2
 
-**Verdict: ACCEPT, with one number to correct before the owner sees the questions (N1).** All 11 earlier findings are closed and all 4 extra questions are there. The corrected text has one wrong number and one incomplete list, both low severity. Neither would lead to wrong Java.
+**Verdict: ACCEPT, for the Java as built and tested on H2.** No high or medium finding is open, except the owner's decision on finding 2 (page layout). This is not a release for cut-over; the IBM i list from round 1 still applies.
 
-I compared commit 8151b81 with ad51546 and checked every changed line against the RPG and DDS source.
+I reviewed `git diff 5d3a113 HEAD` (commit a874db7) and changed no tracked files.
+
+### Correction to round 1
+
+One of my three "faults the dashboard missed" was not a real fault. The December change made the Java count 202612 to 202613, which adds only a month 13 that has no real dates. The Java tests pass with it. The "2 failures" I reported were left over from a different fault, so that row in round 1 is wrong. The other two were real, and I ran both again. Finding 1 was still valid.
 
 ### Earlier findings
 
-| # | Rule | Status | Check |
-| --- | --- | --- | --- |
-| 1 | ATTCNT-R01 | Closed | It now says a non-existing month is used as a plain number. 202600 to 202612 gives 20260000 to 20261299, which is right. |
-| 2 | ATTENT-R10, R11 | Closed | Both state that the reason is stored in capitals, marked "to verify on the IBM i". |
-| 3 | ATTMNU-R01, R04, R05 | Closed | The option stays on the menu, and Enter prints again. |
-| 4 | ATTENT-R01 | Closed | The leftover type D and its effect on the next person are described. |
-| 5 | ATTINQ-R05, ATTRPT-R05 | Closed | Weekend rows are now included. The new number in ATTRPT-R05 is wrong; see N1. |
-| 6 | ATTENT-R07 | Closed | The mirrored case is added with a correct example. A third combination is still missing; see N2. |
-| 7 | ATTENT-R02 | Closed | Days of a removed person cannot be changed or deleted on this screen. |
-| 8 | ATTENT-R03 | Closed | The previous name stays until Enter, and the question is now accurate. |
-| 9 | ATTINQ-R07 | Closed | The person's number and name in the heading are added. |
-| 10 | ATTINQ-R03, R05 | Closed | An empty list is described: no lines, no message, totals 0. |
-| 11 | ATTRPT-R04, ATTINQ-R07 | Closed | Month 00 is in both rules, and the endless loop with PTO 999999 is in ATTRPT-R04. |
+| # | Status | What I confirmed |
+| --- | --- | --- |
+| 1 | Closed | A changed scenario now fails on any one-sided line that is not listed, and on any listed line that is missing. Both real faults from round 1 are caught. |
+| 2 | Open, owner decides | Pages, repeated heading and page number are still missing. The rules show as "not compared" or "partly compared". |
+| 3 | Closed | 999999 to 999999 stops after 15 seconds with a clear message. The server still cannot respond during those seconds. The slowest normal scenario took 2.7 seconds on the RPG side. |
+| 4 | Closed | `Straße` now gives the same result on both sides. |
+| 5 | Closed | Both sides refuse `LW`. The form still shows "different", because both stopped; the note gives both reasons. |
+| 6 | Closed | After a source file became newer than the Maven results, the results were ignored. |
+| 7 | Closed | ATTMNU-R01 and R05 have the "partly compared" reason and still count as "changed". |
+| 8 | Closed | A failure after the commit or rollback is logged and no longer changes what the user is told. Auto-commit is still not switched on after a failed rollback. Both new tests check this correctly. |
+| 9 | Closed | ATTRPT-R04 and R05 have the "partly compared" reason and still count as "changed". |
 
-**Extra questions:** all four are present.
-- Repeated entry: ATTENT-R01 and ATTMNU-R05
-- Reason: ATTENT-R11
-- People: ATTRPT-R02
-- Half days: ATTCNT-R03
+`page.html` contains the "Partly compared" text. I checked the data and the page code, not the page in a browser. The terminal check lists only the rules that are not compared at all.
+
+### Faults tried in scratch copies
+
+| Fault | Dashboard |
+| --- | --- |
+| No transaction (ATTENT-R15) | Caught |
+| Person 250 missing from 501 (ATTINQ-R03) | Caught |
+| December shows the days of May to December when the months cross a year end (ATTINQ-R07) | Caught |
+| Type also cleared after a failed check (near the `approved` difference) | Caught |
+| Reason also cleared after a save (near the `approved` difference) | Caught |
+| Sundays saved, in both the RPG copy and the Java | Caught |
+| Wrong message text, in both | Caught |
+| Name of person 250 wrong, in both | **Missed**, see N1 |
+| January 2027 also counts February (ATTINQ-R07) | **Missed**, see N2 |
 
 ### New findings
 
-| # | Severity | Rule | Source lines | What is wrong | Input that shows it |
-| --- | --- | --- | --- | --- | --- |
-| N1 | Low | ATTRPT-R05, question | ATTRPT 23-24 | "More than 360 people are enough" is wrong. With 275 days each, it takes at least 364 people to pass 99,999. Write "364 people are enough". | 361 people x 275 days = 99,275, which still fits. 363 x 275 = 99,825 fits. 364 x 275 = 100,100 does not. |
-| N2 | Low | ATTENT-R07 | ATTENT 59, 63 | The text says "two cases", but there is a third: a first day after the period together with a last day before it. The reason given in the rule is right and covers this case too. Write "for example" instead of "in two cases", or add the third. | NFROM 20270101, NTO 20260301 gives "From date is after to date". |
-
-### Numbers checked
-- **Correct:** 197 working days, 275 calendar days, 500 x 197 = 98,500, 500 x 275 = 137,500, the ranges in ATTCNT-R01, months 202613 to 202699 and 202700, and 999999 + 1 giving 0 in a 6-digit field under the default compiler setting.
-- **"More than 500 people" (ATTRPT-R05):** correct as a minimum. The exact number is 508 (508 x 197 = 100,076).
-- **Wrong:** only the 360 in N1.
-
-### Tools and limits
-- `check-rules attendance` passes: 46 rules, 46 of 46 lines. This proves coverage, not wording.
-- `rules.md` matches `rules.json`. I rendered it again in a scratch copy and found no difference.
-- The limits from round 1 still apply. In that round the emulator could not run ATTCNT (keyed SETLL), and I did not try it again. Screen behaviour still needs a check on an IBM i.
-- I changed nothing in the repository.
-## migration/payroll/
-# Payroll: review of the Java
-
-Independent review by the equivalence-reviewer.
-
-## Round 1: REJECT
-
-No wrong result was found in gross, overtime, tax, net, totals, routing, order or reruns. Rejected for two behaviours that were not kept:
-
-| # | Severity | Rule | What differed | Resolution |
+| # | Severity | Where | What is wrong | Input that shows it |
 | --- | --- | --- | --- | --- |
-| 1 | High | EMPMNT-R10, PAYCALC-R14 | On Db2 for i a row lock would end when the cursor closed, so one user could overwrite another's change | Db2 dialect holds the lock until commit |
-| 2 | High | EMPMNT-R07 | The 5250 screen turns typed letters into capitals; the Java stored `a`, which stops pay | Typed department and status are stored as capitals |
-| 3 | Medium | PAYCALC-R02 | Payroll could wait for an open change screen; RPG does not | Plain reads use `WITH UR`; PAYHIST uses `WITH CS`, because pay can now be undone |
-| 4 | Medium | comparison | Oversized totals and stopped runs were never compared | Added; coverage is now enforced |
-| 5 | Medium | emulator | Does not write tables after a stop | Accepted: what is left after a stop differs by the approved change PAYCALC-R13; covered by unit tests |
-| 6 | Medium | PAYREG-R03 | Repeated headings, page numbers and page overflow do not exist | Deferred, see below |
-| 7 | Low | project | No program connects the JDBC repositories to a real database yet | Open |
-| 8 | Low | AuditLogService | A long user name stopped a rate change | Refused at start instead |
-| 9 | Low | PAYREG | Java prints at the end, RPG while reading | Accepted |
-| 10 | Low | comparison | Coverage was printed but not enforced | Enforced from 100 runs |
+| N1 | Low | `engine.js`, `run()` | A wrong line that both sides give is reported only if a scenario lists the right line. It needs the same fault on both sides, so it is unlikely. My separate model of the RPG also covers this risk for the current code. | Scenario "501 people": only person 501 is listed, so the same wrong name for person 250 on both sides passes. |
+| N2 | Low | Scenario "Months across a year end"; `DayInquiryServiceTest#monthStepsFollowTheCalendar` | Neither has days in the month after the one being checked, so a January line that also counts February passes both the dashboard and all 184 Java tests. The current Java is correct. | Period to 202712, months 202612 to 202701, one L on 20270201: January must show 0. Add this row to the scenario, and a February day to the Java test. |
 
-## Round 2: ACCEPT, for the Java as built and tested on H2
+Neither blocks acceptance. N2 is worth adding because it is one row in each place.
 
-Not a release for cut-over. Small points from this round are corrected: letters whose capital is longer, the README, the coverage counter, and PAYREG-R03 now shows as not complete in `check-trace`.
+### What I ran
 
-## Before the owner accepts the result
-
-- PAYREG-R03 is deferred: no repeated headings, page numbers or page overflow until the report layout is designed.
-- Two rule texts were made more precise after approval, EMPMNT-R07 (capitals) and PAYREG-R08 (oversized totals). Both describe what the RPG already does.
-- The rules were approved in chat with loose wording; see `approvals.json`.
-
-## Before cut-over
-
-- Run the Db2 parts on an IBM i: lock clauses, `WITH UR` and `WITH CS`, `RRN(PAYHIST)`, journaling, capitals on the 5250 screen, `TRUNCNBR`.
-- Write the start-up code that connects the JDBC repositories to the database.
-- Payroll reads the employee without waiting, so in a very short moment it could see a rate that is then undone (EMPMNT-R09). Accept it, or check `USE CURRENTLY COMMITTED` on the IBM i.
-- The screen builder must know: capitals are decided for the whole field, not letter by letter as typed.
-.claude:
-.
-..
-agents
-skills
-
-.claude/agents:
-.
-..
-dependency-mapper.md
-equivalence-reviewer.md
-inventory-analyst.md
-java-builder.md
-rules-extractor.md
-test-writer.md
-
-.claude/skills:
-.
-..
-migrate-set
+| Check | Result |
+| --- | --- |
+| `mvn -f java/attendance/pom.xml test` | 184 passed, 0 failed, 0 skipped |
+| `check attendance 100 60606` | PASS: 30 the same, 13 changed as approved, 3 not compared, 0 different |
+| `check payroll 100 60606` (it uses the same engine) | PASS, 0 different |
+| Emulator tests | 14 passed |
+| `check-rules` and `check-trace` for attendance | PASS |
+| My separate model against the emulator and the Java, 200 new random cases | 8,219 lines, 0 different |
+| Nine faults above and the December recheck, in copies | See the table and the correction |
