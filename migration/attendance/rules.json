@@ -296,7 +296,7 @@
   ],
   "title": "The first day may not be after the last day",
   "when": "The period check passed and NFROM > NTO.",
-  "then": "NMSG = 'From date is after to date', nothing is saved. Equal dates are allowed and mean one day. This message, not the period message, also appears in two cases outside the period, because the period check tests only the lower limit of NFROM and the upper limit of NTO: a first day after 31 December 2026 with a last day inside the period, and a last day before 1 April 2026 with a first day inside the period (for example 20260501 to 20260301).",
+  "then": "NMSG = 'From date is after to date', nothing is saved. Equal dates are allowed and mean one day. This message, not the period message, also appears in three cases outside the period, because the period check tests only the lower limit of NFROM and the upper limit of NTO: a first day after 31 December 2026 with a last day inside the period; a last day before 1 April 2026 with a first day inside the period (for example 20260501 to 20260301); and a first day after the period with a last day before it (for example 20270101 to 20260301).",
   "kind": "validation"
  },
  {
@@ -935,7 +935,7 @@
   "when": "For each person read; printed after the last person.",
   "then": "TPEOP = TPEOP + 1, TLEAV = TLEAV + CLEAV and TWFH = TWFH + CWFH, taken from the call for the whole period, not from the month lines. All start at 0. The fields hold 5 digits: above 99999 the fixed-format ADD loses the high digits without an error under the default compiler setting. TPEOP counts everyone, also people without days.",
   "kind": "calculation",
-  "question": "A total above 99,999 would be printed with its first digit missing and no error. With days from the entry screen only, that needs more than 500 people with the same type on every working day; if another tool also adds weekend days, more than 360 people are enough. It is unlikely. May the new version simply use larger totals?"
+  "question": "A total above 99,999 would be printed with its first digit missing and no error. With days from the entry screen only, that needs more than 500 people with the same type on every working day; if another tool also adds weekend days, 364 people are enough. It is unlikely. May the new version simply use larger totals?"
  },
  {
   "id": "ATTRPT-R06",

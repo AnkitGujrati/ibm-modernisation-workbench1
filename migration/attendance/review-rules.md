@@ -44,3 +44,49 @@ The existing questions are otherwise relevant and follow from the source.
 - **The emulator cannot run this set today.** `run ATTRPT` stops with "ATTCNT L18 SETLL: only *LOVAL is supported". My inputs above are worked out by hand from the source. The emulator needs keyed SETLL and READE before the Java step can compare ATTCNT and ATTRPT with the RPG.
 - **Screen behaviour is not proven by the repository:** capitals, values kept on the screen, and no data sent with F12. It follows from the DDS and normal 5250 behaviour. Check it on an IBM i.
 - The README says the programs have not been compiled on an IBM i, so there is no real output to compare with.
+
+## Round 2
+
+**Verdict: ACCEPT, with one number to correct before the owner sees the questions (N1).** All 11 earlier findings are closed and all 4 extra questions are there. The corrected text has one wrong number and one incomplete list, both low severity. Neither would lead to wrong Java.
+
+I compared commit 8151b81 with ad51546 and checked every changed line against the RPG and DDS source.
+
+### Earlier findings
+
+| # | Rule | Status | Check |
+| --- | --- | --- | --- |
+| 1 | ATTCNT-R01 | Closed | It now says a non-existing month is used as a plain number. 202600 to 202612 gives 20260000 to 20261299, which is right. |
+| 2 | ATTENT-R10, R11 | Closed | Both state that the reason is stored in capitals, marked "to verify on the IBM i". |
+| 3 | ATTMNU-R01, R04, R05 | Closed | The option stays on the menu, and Enter prints again. |
+| 4 | ATTENT-R01 | Closed | The leftover type D and its effect on the next person are described. |
+| 5 | ATTINQ-R05, ATTRPT-R05 | Closed | Weekend rows are now included. The new number in ATTRPT-R05 is wrong; see N1. |
+| 6 | ATTENT-R07 | Closed | The mirrored case is added with a correct example. A third combination is still missing; see N2. |
+| 7 | ATTENT-R02 | Closed | Days of a removed person cannot be changed or deleted on this screen. |
+| 8 | ATTENT-R03 | Closed | The previous name stays until Enter, and the question is now accurate. |
+| 9 | ATTINQ-R07 | Closed | The person's number and name in the heading are added. |
+| 10 | ATTINQ-R03, R05 | Closed | An empty list is described: no lines, no message, totals 0. |
+| 11 | ATTRPT-R04, ATTINQ-R07 | Closed | Month 00 is in both rules, and the endless loop with PTO 999999 is in ATTRPT-R04. |
+
+**Extra questions:** all four are present.
+- Repeated entry: ATTENT-R01 and ATTMNU-R05
+- Reason: ATTENT-R11
+- People: ATTRPT-R02
+- Half days: ATTCNT-R03
+
+### New findings
+
+| # | Severity | Rule | Source lines | What is wrong | Input that shows it |
+| --- | --- | --- | --- | --- | --- |
+| N1 | Low | ATTRPT-R05, question | ATTRPT 23-24 | "More than 360 people are enough" is wrong. With 275 days each, it takes at least 364 people to pass 99,999. Write "364 people are enough". | 361 people x 275 days = 99,275, which still fits. 363 x 275 = 99,825 fits. 364 x 275 = 100,100 does not. |
+| N2 | Low | ATTENT-R07 | ATTENT 59, 63 | The text says "two cases", but there is a third: a first day after the period together with a last day before it. The reason given in the rule is right and covers this case too. Write "for example" instead of "in two cases", or add the third. | NFROM 20270101, NTO 20260301 gives "From date is after to date". |
+
+### Numbers checked
+- **Correct:** 197 working days, 275 calendar days, 500 x 197 = 98,500, 500 x 275 = 137,500, the ranges in ATTCNT-R01, months 202613 to 202699 and 202700, and 999999 + 1 giving 0 in a 6-digit field under the default compiler setting.
+- **"More than 500 people" (ATTRPT-R05):** correct as a minimum. The exact number is 508 (508 x 197 = 100,076).
+- **Wrong:** only the 360 in N1.
+
+### Tools and limits
+- `check-rules attendance` passes: 46 rules, 46 of 46 lines. This proves coverage, not wording.
+- `rules.md` matches `rules.json`. I rendered it again in a scratch copy and found no difference.
+- The limits from round 1 still apply. In that round the emulator could not run ATTCNT (keyed SETLL), and I did not try it again. Screen behaviour still needs a check on an IBM i.
+- I changed nothing in the repository.
