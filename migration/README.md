@@ -7,7 +7,7 @@ claude
 > /migrate-set payroll
 ```
 
-The lead works through eight steps and stops twice for you: once to approve the business rules, once to approve the result. Start the same command again to carry on; it continues from the first open step.
+The lead works through eight steps and stops twice for you: once to approve the business rules, once to approve the result. Before each stop it pushes its branch, so you can read `migration/<set>/rules.md` or the review on GitHub before you decide. Start the same command again to carry on; it continues from the first open step.
 
 ## Where the programs come from
 

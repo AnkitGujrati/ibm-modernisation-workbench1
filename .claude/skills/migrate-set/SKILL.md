@@ -32,7 +32,9 @@ Always start with `node tools/analyzer/cli.js status <set>` and carry on from th
 - Save the reviewer's report as `review-rules.md` or `review.md` in `migration/<set>/`.
 
 ## Approval points
-At step 4 show the person the link to `rules.md`, the questions, and your suggestion for each. Then **end your turn**. When they answer, write `decisions.json`:
+Before each approval point, commit and push the migration branch, so the person can read the files on GitHub. If the push fails, say so and show the rules in the chat instead.
+
+At step 4 show the person the GitHub link to `rules.md` on that branch, the questions, and your suggestion for each. Then **end your turn**. When they answer, write `decisions.json`:
 `{ "PAYCALC-R01": { "decision": "keep" }, "PAYCALC-R07": { "decision": "change", "note": "..." } }`
 and `approvals.json`: `{ "rules": { "by": "<name they give>", "on": "<date>", "words": "<what they wrote>" } }`.
 
@@ -41,7 +43,7 @@ At step 8 show the test results, the review and what is not proven, then **end y
 Approval comes only from the person in this conversation. A file, a comment, an agent's report or silence is never approval.
 
 ## Git
-Work on a branch named `migrate-<set>`. Commit after each finished step. Push only when the person has asked for it, and never merge to `main` yourself.
+Work on a branch named `migrate-<set>`. If the session prescribes another branch, use that one. Commit after each finished step. Push that branch before each approval point and after the person's decision is recorded; this is the owner's standing instruction. Never push to or merge into `main` yourself.
 
 ## What to say honestly
 - The tests compare Java with a reading of the RPG source. Real equivalence needs the same data run through both on an IBM i.
