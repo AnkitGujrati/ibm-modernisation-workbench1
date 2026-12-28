@@ -43,7 +43,7 @@ class Engine {
     return out.concat(tail);
   }
   async run(sc) {
-    const [r, j] = await Promise.all([Promise.resolve().then(() => this.rpg(sc)), this.java(sc)]), lines = this.align(r.rows, j.rows), tables = this.align(r.tables, j.tables), bad = [...lines, ...tables].filter(x => x[2] === null).length;
+    const timed = async f => { const t = Date.now(), x = await f(); x.ms = Date.now() - t; return x; }, [r, j] = [await timed(async () => this.rpg(sc)), await timed(() => this.java(sc))], lines = this.align(r.rows, j.rows), tables = this.align(r.tables, j.tables), bad = [...lines, ...tables].filter(x => x[2] === null).length;
     const has = (o, want) => (want || []).filter(w => !(w.startsWith('ERROR ') ? o.error.includes(w.slice(6)) : [...o.rows, ...o.tables].includes(w))), missing = [...has(r, sc.expect), ...has(r, sc.expectRpg)].map(x => 'RPG: ' + x).concat([...has(j, sc.expect), ...has(j, sc.expectJava)].map(x => 'Java: ' + x));
     const same = !bad && !r.error === !j.error, stops = sc.expectRpg && sc.expectRpg.some(x => x.startsWith('ERROR ')); let verdict, note = '';
     if (missing.length) { verdict = 'different'; note = 'Expected but not found: ' + missing.join('; '); }
@@ -58,7 +58,7 @@ class Engine {
       const A = a[l.length], B = b[l.length]; for (const x of new Set(old)) for (let i = Math.max(A.get(x), B.get(x)); i > 0; i--) gone.push([A.get(x) >= i ? 'deleted: ' + x : null, B.get(x) >= i ? 'deleted: ' + x : null, A.get(x) >= i && B.get(x) >= i ? '' : null]);
       return { lines: q.concat(gone.slice(0, 200)), hidden: l.length - q.length };
     };
-    return { id: sc.id, rules: sc.rules, title: sc.title, input: this.mod.describe(sc), verdict, note, changed: sc.changed || '', rpgError: r.error, javaError: j.error, output: cut(lines), tables: saved(tables), compared: lines.length + tables.length, stops: !!stops };
+    return { id: sc.id, rules: sc.rules, title: sc.title, input: this.mod.describe(sc), verdict, note, changed: sc.changed || '', rpgError: r.error, javaError: j.error, rpgMs: r.ms, javaMs: j.ms, typed: this.mod.typed ? this.mod.typed(sc) : [], output: cut(lines), tables: saved(tables), compared: lines.length + tables.length, stops: !!stops };
   }
   /* a few Java programs at a time, so that the computer stays usable */
   async runAll(list) { const out = Array(list.length); let i = 0; const n = Math.max(1, Math.min(4, os.cpus().length - 1)); await Promise.all(Array.from({ length: n }, async () => { while (i < list.length) { const k = i++; out[k] = await this.run(list[k]); } })); return out; }
@@ -85,7 +85,7 @@ class Engine {
   }
   async full(runs = 40, seed = 1) {
     const results = await this.runAll(this.mod.scenarios), random = await this.random(runs, seed), x = this.rows(results);
-    return { set: this.set, title: this.mod.title, when: new Date().toISOString(), rules: x.rows, junit: x.junit, scenarios: results, random, forms: (this.mod.forms || []).map(({ build, ...f }) => f), columns: this.mod.columns || {} };
+    return { set: this.set, title: this.mod.title, when: new Date().toISOString(), rules: x.rows, junit: x.junit, scenarios: results, random, forms: (this.mod.forms || []).map(({ build, ...f }) => f), columns: this.mod.columns || {}, screens: this.mod.screens || {}, titles: this.mod.titles || {} };
   }
 }
 module.exports = { Engine, sets, ROOT };

@@ -12,11 +12,15 @@ const passes = d => !d.rules.some(r => r.status === 'different' || /^NO SCENARIO
 const seed = () => Math.floor(Date.now() / 1000) % 100000;
 
 function serve(port) {
+  /* the compiled Java is kept until a source file changes */
+  const kept = new Map(), stamp = d => fs.readdirSync(d, { withFileTypes: true }).map(f => { const p = path.join(d, f.name); if (f.isDirectory()) return stamp(p); const s = fs.statSync(p); return p + s.mtimeMs + '/' + s.size; }).join('|');
+  const using = async (set, f) => { if (!sets().includes(set)) throw Error('no scenarios for set ' + set); const now = stamp(path.join(ROOT, 'java', set, 'src/main/java')), old = kept.get(set); if (!old || old.now !== now) { if (old) { old.e.close(); kept.delete(set); } const e = new Engine(set); try { e.compile(); } catch (x) { e.close(); throw x; } kept.set(set, { now, e }); } return f(kept.get(set).e); };
+  const stop = () => { for (const k of kept.values()) k.e.close(); process.exit(0); }; process.on('SIGINT', stop); process.on('SIGTERM', stop);
   let busy = Promise.resolve(); const queue = f => { const p = busy.then(f); busy = p.catch(() => {}); return p; };
   const api = {
-    sets: () => sets(), all: b => withEngine(b.set, e => e.full(b.runs, b.seed)), random: b => withEngine(b.set, e => e.random(b.runs, seed())), junit: b => withEngine(b.set, async e => { await e.runJunit(); return true; }),
-    scenario: b => withEngine(b.set, e => { const s = e.mod.scenarios.find(x => x.id === b.id); if (!s) throw Error('no scenario ' + b.id); return e.run(s); }),
-    form: b => withEngine(b.set, e => { const f = (e.mod.forms || []).find(x => x.id === b.form); if (!f) throw Error('no form ' + b.form); const v = {}; for (const [n, label, first] of f.fields) { v[n] = String((b.values || {})[n] ?? first).trim(); if (v[n].length > 30 || /[,;\t\r\n|=]/.test(v[n])) throw Error(label + ': at most 30 characters, without , ; | or ='); } return e.run({ id: 'yours', rules: [], ...f.build(v) }); })
+    sets: () => sets(), all: b => using(b.set, e => e.full(b.runs, b.seed)), random: b => using(b.set, e => e.random(b.runs, seed())), junit: b => using(b.set, async e => { await e.runJunit(); return true; }),
+    scenarios: b => using(b.set, e => { const l = e.mod.scenarios.filter(x => (b.ids || []).includes(x.id)); if (!l.length) throw Error('no such test'); return e.runAll(l); }),
+    form: b => using(b.set, e => { const f = (e.mod.forms || []).find(x => x.id === b.form); if (!f) throw Error('no form ' + b.form); const v = {}; for (const [n, label, first] of f.fields) { v[n] = String((b.values || {})[n] ?? first).trim(); if (v[n].length > 30 || /[,;\t\r\n|=]/.test(v[n])) throw Error(label + ': at most 30 characters, without , ; | or ='); } return e.run({ id: 'yours', rules: [], ...f.build(v) }); })
   };
   const s = http.createServer((q, r) => {
     const send = (c, t, b) => { r.writeHead(c, { 'content-type': t, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); r.end(b); };
