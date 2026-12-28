@@ -1,5 +1,6 @@
 /* What the dashboard runs for attendance: one or more scenarios for each rule, through the RPG source and through the Java.
-   expect: lines that both must give, worked out from the RPG source by hand. expectRpg and expectJava: where an approved change makes them differ. */
+   expect: lines that both must give, worked out from the RPG source by hand. expectRpg and expectJava: where an approved change makes them differ.
+   With changed: expectRpg and expectJava name every line that only that side gives; one line more or less is an unexpected difference. */
 'use strict';
 const fs = require('fs'), path = require('path');
 const sql = fs.readFileSync(path.join(__dirname, '../../qsqlsrc/ATTDATA.sql'), 'utf8');
@@ -63,6 +64,10 @@ const huge = () => { const d = []; for (let p = 1; p <= 113; p++) for (let m = 4
 const lazy = (sc, k, f) => Object.defineProperty(sc, k, { enumerable: false, get: f });
 const MIX = [day(1001, 20260504, 'L'), day(1001, 20260505, 'W'), day(1001, 20260506, 'L'), day(1001, 20260507, 'X'), day(1001, 20260508, ''), day(1001, 20260511, 'l')];
 
+/* the lines of the inquiry, counted here straight from the sample rows, without the RPG or the Java */
+const total = (n, t, a, b) => DAYS.filter(d => (!n || d.ADEMPN === n) && d.ADTYPE === t && +d.ADDATE >= a * 100 + 1 && +d.ADDATE <= b * 100 + 99).length;
+const list = (a, b) => PEOPLE.map(p => ['PERSON', p.AEEMPN, p.AENAME, p.AEDEPT, total(p.AEEMPN, 'L', a, b), total(p.AEEMPN, 'W', a, b)].join('|')), sum = (a, b) => total('', 'L', a, b) + '|' + total('', 'W', a, b);
+
 const scenarios = [
   count(['ATTCNT-R01'], 'One month, both ends included', ['1001', '202605', '202605'], ['COUNT|1001|202605|202605|3|1'], [day(1001, 20260430, 'L'), day(1001, 20260501, 'L'), day(1001, 20260515, 'L'), day(1001, 20260529, 'L'), day(1001, 20260531, 'W'), day(1001, 20260601, 'L')]),
   count(['ATTCNT-R01'], 'A month that does not exist is used as a plain number', ['1001', '202600', '202612'], ['COUNT|1001|202600|202612|9|10']),
@@ -88,20 +93,20 @@ const scenarios = [
   entry(['ATTENT-R12'], 'Delete removes leave and WFH days alike', [E(1001, 20260414, 20260417, 'D')], ['ATDAY|1001|20260421|L|Vacation'], { people: TWO, expectRpg: ['ENTRY|1001|Asha Rao|20260414|20260417|D||2 days deleted'], expectJava: ['ENTRY|1001|Asha Rao|20260414|20260417|||2 days deleted'] }),
   entry(['ATTENT-R13'], 'Deleting a day that was never recorded', [E(1001, 20260415, 20260415, 'D')], ['ATDAY|1001|20260414|W|Work from home', 'ATDAY|1001|20260417|L|Family'], { expectRpg: ['ENTRY|1001|Asha Rao|20260415|20260415|D||0 days deleted'], expectJava: ['ENTRY|1001|Asha Rao|20260415|20260415|||0 days deleted'] }),
   entry(['ATTENT-R14'], 'The message counts 0, 1 and several days', [E(1001, 20260606, 20260607, 'L'), E(1001, 20260608, 20260608, 'L'), E(1001, 20260608, 20260612, 'W'), E(1001, 20260608, 20260612, 'D')], [], { people: TWO, days: [], expectRpg: ['ENTRY|1001|Asha Rao|20260606|20260607|L||0 days saved', 'ENTRY|1001|Asha Rao|20260608|20260608|L||1 days saved', 'ENTRY|1001|Asha Rao|20260608|20260612|W||5 days saved', 'ENTRY|1001|Asha Rao|20260608|20260612|D||5 days deleted'], expectJava: ['ENTRY|1001|Asha Rao|20260606|20260607|||0 days saved', 'ENTRY|1001|Asha Rao|20260608|20260608|||1 days saved', 'ENTRY|1001|Asha Rao|20260608|20260612|||5 days saved', 'ENTRY|1001|Asha Rao|20260608|20260612|||5 days deleted'] }),
-  entry(['ATTENT-R15'], 'Someone else holds the second of three days', [E(1001, 20260420, 20260422, 'L', 'Trip')], [], { people: TWO, days: [day(1001, 20260421, 'W', 'Old')], locked: [['1001', '20260421']], changed: 'ATTENT-R15: all days of an entry are saved, or none', expectRpg: ['ERROR RNX1218', 'ATDAY|1001|20260420|L|TRIP'], expectJava: ['ENTRY|1001|Asha Rao|20260420|20260422|L|TRIP|Nothing saved, days in use. Try again', 'ATDAY|1001|20260421|W|Old'] }),
+  entry(['ATTENT-R15'], 'Someone else holds the second of three days', [E(1001, 20260420, 20260422, 'L', 'Trip')], ['ATDAY|1001|20260421|W|Old'], { people: TWO, days: [day(1001, 20260421, 'W', 'Old')], locked: [['1001', '20260421']], changed: 'ATTENT-R15: all days of an entry are saved, or none', expectRpg: ['ERROR RNX1218', 'ATDAY|1001|20260420|L|TRIP'], expectJava: ['ENTRY|1001|Asha Rao|20260420|20260422|L|TRIP|Nothing saved, days in use. Try again'] }),
 
   inq(['ATTINQ-R01'], 'Months outside the period and in the wrong order', [P(202603, 202612), P(202604, 202701), P(202608, 202605), P(202605, 202606), P(202612, 202701, '1001=5')], ['PEOPLE|202604|202612|96|147|Months must be from 202604 to 202612']),
-  inq(['ATTINQ-R01', 'ATTINQ-R02'], 'The period setting runs into 2027', [P(202612, 202701)], [], { period: ['202604', '202712'], changed: 'ATTINQ-R01 and R02: the months follow the period setting', expectRpg: ['PEOPLE|202604|202612|96|147|', 'PEOPLE|202604|202612|96|147|Months must be from 202604 to 202612'], expectJava: ['PEOPLE|202604|202712|96|147|'] }),
+  inq(['ATTINQ-R01', 'ATTINQ-R02'], 'The period setting runs into 2027', [P(202612, 202701)], [], { period: ['202604', '202712'], changed: 'ATTINQ-R01 and R02: the months follow the period setting', expectRpg: ['PEOPLE|202604|202612|96|147|', ...list(202604, 202612), 'PEOPLE|202604|202612|96|147|Months must be from 202604 to 202612'], expectJava: ['PEOPLE|202604|202712|96|147|', ...list(202612, 202701), 'PEOPLE|202612|202701|' + sum(202612, 202701) + '|'] }),
   inq(['ATTINQ-R02'], 'The list starts with the whole period and follows new months', [P(202605, 202605), P()], ['PEOPLE|202604|202612|96|147|']),
   inq(['ATTINQ-R03'], '501 people', [], [], { people: many(501), days: [day(501, 20260504, 'L')], changed: 'ATTINQ-R03: the limit of 500 people is gone', expectRpg: ['PEOPLE|202604|202612|0|0|'], expectJava: ['PERSON|501|Person 501|ALL|1|0', 'PEOPLE|202604|202612|1|0|'] }),
   inq(['ATTINQ-R03'], '500 people, and an empty list', [], ['PERSON|500|Person 500|ALL|0|0', 'PEOPLE|202604|202612|0|0|'], { people: many(500), days: [] }),
   inq(['ATTINQ-R03'], 'Nobody on the list', [P(202605, 202606)], ['PEOPLE|202604|202612|0|0|', 'PEOPLE|202605|202606|0|0|'], { people: [], days: [] }),
   inq(['ATTINQ-R04'], 'Each line, also with 0 days', [], ['PERSON|1001|Asha Rao|FIN|9|10', 'PERSON|1002|Ben Carter|FIN|0|0'], { people: TWO, days: DAYS.filter(d => d.ADEMPN === '1001') }),
   inq(['ATTINQ-R05'], 'Totals of the list; days of an unknown person are left out', [], ['PEOPLE|202604|202612|2|1|'], { people: TWO, days: [day(1001, 20260504, 'L'), day(1001, 20260505, 'W'), day(1002, 20260504, 'L'), day(1003, 20260504, 'L')] }),
-  lazy(inq(['ATTINQ-R05'], 'More than 99,999 days of leave', [], [], { people: many(113), changed: 'ATTINQ-R05: larger totals', expectRpg: ['ERROR RNX0103'], expectJava: ['PEOPLE|202604|202612|100683|0|'] }), 'days', huge),
+  lazy(inq(['ATTINQ-R05'], 'More than 99,999 days of leave', [], [], { people: many(113), changed: 'ATTINQ-R05: larger totals', expectRpg: ['ERROR RNX0103'], expectJava: [...many(113).map(p => 'PERSON|' + p.AEEMPN + '|' + p.AENAME + '|ALL|891|0'), 'PEOPLE|202604|202612|100683|0|'] }), 'days', huge),
   inq(['ATTINQ-R06', 'ATTINQ-R08'], 'Option 5 for three people; Enter and F12 go on to the next', [P('', '', '1003=5;1001=5;1002=5'), ['MONTHS', 'F12'], ['MONTHS', 'ENTER'], ['MONTHS', 'ENTER']], ['MONTHS|1001|Asha Rao', 'MONTHS|1002|Ben Carter', 'MONTHS|1003|Chen Li']),
   inq(['ATTINQ-R07'], 'A line for every month, also without days', [P(202605, 202607, '1001=5'), ['MONTHS', 'ENTER']], ['MONTH|202605|2|1', 'MONTH|202606|0|0', 'MONTH|202607|0|1', 'MONTHS|1001|Asha Rao'], { people: TWO, days: [day(1001, 20260504, 'L'), day(1001, 20260505, 'L'), day(1001, 20260506, 'W'), day(1001, 20260701, 'W')] }),
-  inq(['ATTINQ-R07'], 'Months across a year end', [P(202612, 202701, '1001=5'), ['MONTHS', 'ENTER']], [], { period: ['202604', '202712'], changed: 'ATTINQ-R07: after December comes January', expectRpg: ['ERROR The months screen did not open'], expectJava: ['MONTH|202701|0|0', 'MONTHS|1001|Asha Rao'] }),
+  inq(['ATTINQ-R07'], 'Months across a year end', [P(202612, 202701, '1001=5'), ['MONTHS', 'ENTER']], [], { period: ['202604', '202712'], changed: 'ATTINQ-R07: after December comes January', expectRpg: ['ERROR The months screen did not open', 'PEOPLE|202604|202612|96|147|', ...list(202604, 202612), 'PEOPLE|202604|202612|96|147|Months must be from 202604 to 202612'], expectJava: ['PEOPLE|202604|202712|96|147|', 'MONTH|202612|0|0', 'MONTH|202701|0|0', 'MONTHS|1001|Asha Rao', ...list(202612, 202701), 'PEOPLE|202612|202701|' + sum(202612, 202701) + '|'] }),
   inq(['ATTINQ-R09'], 'F3 on the months screen ends everything', [P('', '', '1001=5;1002=5'), ['MONTHS', 'F3']], ['MONTHS|1001|Asha Rao']),
   inq(['ATTINQ-R09'], 'F3 on the list', [['PEOPLE', 'F3']], ['PEOPLE|202604|202612|96|147|']),
   inq(['ATTINQ-R10'], 'F12 on the list sends nothing that was typed', [P(202605, 202606), ['PEOPLE', 'F12', '202607', '202608', '1001=5']], ['PEOPLE|202604|202612|96|147|']),
@@ -111,16 +116,16 @@ const scenarios = [
   rpt(['ATTRPT-R02'], 'Nobody on the list', ['202604', '202612'], ['ATTOT|0|0|0'], { people: [] }),
   rpt(['ATTRPT-R02'], 'Days of someone who is not on the list are left out', ['202604', '202612'], ['ATPER|1002|Ben Carter|FIN|1|0', 'ATTOT|2|1|0'], { people: TWO, days: [day(1002, 20260504, 'L'), day(1003, 20260504, 'L')] }),
   rpt(['ATTRPT-R04'], 'No line for a month without days; across a year end', ['202611', '202702'], ['ATMON|202612|1|0', 'ATMON|202701|0|1', 'ATTOT|2|1|1'], { people: TWO, days: [day(1001, 20261201, 'L'), day(1001, 20270104, 'W')] }),
-  rpt(['ATTRPT-R04'], 'A stored month 13, which does not exist', ['202612', '202701'], [], { people: TWO, days: [day(1001, 20261301, 'L')], changed: 'ATTRPT-R04: months follow the calendar', expectRpg: ['ATPER|1001|Asha Rao|FIN|1|0', 'ATMON|202613|1|0'], expectJava: ['ATPER|1001|Asha Rao|FIN|1|0'] }),
+  rpt(['ATTRPT-R04'], 'A stored month 13, which does not exist', ['202612', '202701'], ['ATPER|1001|Asha Rao|FIN|1|0'], { people: TWO, days: [day(1001, 20261301, 'L')], changed: 'ATTRPT-R04: months follow the calendar', expectRpg: ['ATMON|202613|1|0'], expectJava: [] }),
   lazy(rpt(['ATTRPT-R05'], 'More than 99,999 days of leave', ['202604', '202612'], [], { people: many(113), changed: 'ATTRPT-R05: larger totals', expectRpg: ['ATTOT|113|683|0'], expectJava: ['ATTOT|113|100683|0'] }), 'days', huge),
   rpt(['ATTRPT-R08'], 'The whole report, line by line', ['202604', '202612'], ['ATTOT|10|96|147']),
 
-  menu(['ATTMNU-R01'], 'Enter again after an option', [M(3), ['MENU', 'ENTER']], [], { people: TWO, days: [], changed: 'ATTMNU-R01: the option is cleared, so Enter does not repeat it', expectRpg: ['MENU|3|Report printed'], expectJava: ['MENU|0|Choose an option from the list'] }),
+  menu(['ATTMNU-R01'], 'Enter again after an option', [M(3), ['MENU', 'ENTER']], [], { people: TWO, days: [], changed: 'ATTMNU-R01: the option is cleared, so Enter does not repeat it', expectRpg: ['ATHDR|202604|202612', 'ATPER|1001|Asha Rao|FIN|0|0', 'ATPER|1002|Ben Carter|FIN|0|0', 'ATTOT|2|0|0', 'MENU|3|Report printed'], expectJava: ['MENU|0|Choose an option from the list'] }),
   menu(['ATTMNU-R01', 'ATTMNU-R02'], 'Option 1, enter a day, F3 back to the menu, F3 to end', [M(1), E(1001, 20260601, 20260601, 'L'), ['ENTRY', 'F3'], ['MENU', 'F3']], ['ENTRY|0||0|0|||', 'ATDAY|1001|20260601|L|']),
   menu(['ATTMNU-R03'], 'Option 2 opens the inquiry', [M(2), ['PEOPLE', 'F3']], ['PEOPLE|202604|202612|96|147|']),
   menu(['ATTMNU-R04'], 'Option 3 prints April to December 2026', [M(3)], ['ATHDR|202604|202612', 'ATTOT|10|96|147']),
   menu(['ATTMNU-R04'], 'Option 3 with the period running into 2027', [M(3)], [], { period: ['202604', '202712'], changed: 'ATTMNU-R04: the report follows the period setting', expectRpg: ['ATHDR|202604|202612'], expectJava: ['ATHDR|202604|202712'] }),
-  menu(['ATTMNU-R05'], 'Enter after printing', [M(3), ['MENU', 'ENTER']], [], { people: [], days: [], changed: 'ATTMNU-R05: Enter alone no longer prints a second report', expectRpg: ['MENU|3|Report printed'], expectJava: ['MENU|0|Report printed', 'MENU|0|Choose an option from the list'] }),
+  menu(['ATTMNU-R05'], 'Enter after printing', [M(3), ['MENU', 'ENTER']], [], { people: [], days: [], changed: 'ATTMNU-R05: Enter alone no longer prints a second report', expectRpg: ['ATHDR|202604|202612', 'ATTOT|0|0|0', 'MENU|3|Report printed'], expectJava: ['MENU|0|Choose an option from the list'] }),
   menu(['ATTMNU-R06'], 'Options 0 and 9', [M('*CLEAR'), M(9)], ['MENU|0|Choose an option from the list'])
 ].map((s, i) => { s.id = 'A' + String(i + 1).padStart(2, '0'); return s; });
 
@@ -129,6 +134,10 @@ module.exports = {
   title: 'Leave and WFH days', scenarios, rpg, javaInput, javaOutput, approved,
   notCompared: {
     'ATTINQ-R11': 'It is about someone saving while the inquiry is open. Neither side can be shown that way here; the Java also counts in separate steps.',
+    'ATTRPT-R04': 'The RPG loop that never ends with month 999999 is not run here; the Java tests check that the Java ends.',
+    'ATTRPT-R05': 'More than 99,999 people are not run here; the Java tests cover them.',
+    'ATTMNU-R01': 'The Java side has no real menu screen yet. The cleared option is an agreement that the later screen must follow.',
+    'ATTMNU-R05': 'The Java side has no real menu screen yet. The cleared option is an agreement that the later screen must follow.',
     'ATTRPT-R06': 'Page overflow comes from the IBM i printer. The Java returns lines without pages; page layout is still to be built.',
     'ATTRPT-R07': 'Page overflow comes from the IBM i printer. The Java returns lines without pages; page layout is still to be built.',
     'ATTRPT-R01': 'The page number is not compared: the Java has no pages yet.',

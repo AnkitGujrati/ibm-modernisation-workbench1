@@ -22,7 +22,7 @@ class Engine {
   }
   close() { if (this.classes) fs.rmSync(this.classes, { recursive: true, force: true }); this.classes = null; }
   /* a machine on the tables of the scenario; ask and show only for screen programs */
-  machine(tables, jobDate, ask, show) { return new Machine(new Map([...this.R.G.progs].map(([n, g]) => [n, g.src])), this.R.D, new Map(Object.entries(tables)), jobDate, this.reports).screenDds(this.screens, ask, show); }
+  machine(tables, jobDate, ask, show) { return Object.assign(new Machine(new Map([...this.R.G.progs].map(([n, g]) => [n, g.src])), this.R.D, new Map(Object.entries(tables)), jobDate, this.reports).screenDds(this.screens, ask, show), { deadline: Date.now() + 15000 }); }
   rpg(sc) { try { return Object.assign({ error: '' }, this.mod.rpg(this, sc)); } catch (e) { return { rows: [], tables: [], error: e.message }; } }
   java(sc) {
     const d = fs.mkdtempSync(path.join(os.tmpdir(), 'dashboard-'));
@@ -44,9 +44,12 @@ class Engine {
   }
   async run(sc) {
     const timed = async f => { const t = Date.now(), x = await f(); x.ms = Date.now() - t; return x; }, [r, j] = [await timed(async () => this.rpg(sc)), await timed(() => this.java(sc))], lines = this.align(r.rows, j.rows), tables = this.align(r.tables, j.tables), bad = [...lines, ...tables].filter(x => x[2] === null).length;
-    const has = (o, want) => (want || []).filter(w => !(w.startsWith('ERROR ') ? o.error.includes(w.slice(6)) : [...o.rows, ...o.tables].includes(w))), missing = [...has(r, sc.expect), ...has(r, sc.expectRpg)].map(x => 'RPG: ' + x).concat([...has(j, sc.expect), ...has(j, sc.expectJava)].map(x => 'Java: ' + x));
+    const has = (o, want) => (want || []).filter(w => !(w.startsWith('ERROR ') ? o.error.includes(w.slice(6)) : [...o.rows, ...o.tables].includes(w))), missing = [...has(r, sc.expect), ...has(r, sc.expectRpg)].map(x => 'RPG does not give: ' + x).concat([...has(j, sc.expect), ...has(j, sc.expectJava)].map(x => 'Java does not give: ' + x));
+    /* an approved change must show exactly these lines on one side only, no more and no fewer */
+    const only = (k, want) => { const w = (want || []).filter(x => !x.startsWith('ERROR ')), extra = []; for (const l of [...lines, ...tables]) if (l[2] === null && l[k] !== null) { const i = w.indexOf(l[k]); if (i < 0) extra.push(l[k]); else w.splice(i, 1); } return [extra, w]; };
+    if (sc.changed) for (const [k, n, want, o] of [[0, 'RPG', sc.expectRpg, r], [1, 'Java', sc.expectJava, j]]) { const [extra, gone] = only(k, want); extra.slice(0, 5).forEach(x => missing.push(n + ' has a difference that was not approved: ' + x)); gone.slice(0, 5).forEach(x => missing.push(n + ' should differ here but does not: ' + x)); if (o.error && !(want || []).some(x => x.startsWith('ERROR '))) missing.push(n + ' stopped: ' + o.error); }
     const same = !bad && !r.error === !j.error, stops = sc.expectRpg && sc.expectRpg.some(x => x.startsWith('ERROR ')); let verdict, note = '';
-    if (missing.length) { verdict = 'different'; note = 'Expected but not found: ' + missing.join('; '); }
+    if (missing.length) { verdict = 'different'; note = 'Not as expected. ' + missing.join('; '); }
     else if (sc.changed) { verdict = same ? 'different' : 'changed'; if (same) note = 'Both give the same result, but an approved change should show here.'; }
     else if (sc.bothStop) { verdict = r.error && j.error && !bad ? 'same' : 'different'; }
     else verdict = same && !r.error && !j.error ? 'same' : 'different';
@@ -70,6 +73,7 @@ class Engine {
   junit() {
     const d = path.join(ROOT, 'java', this.set, 'target', 'surefire-reports'), files = fs.existsSync(d) ? fs.readdirSync(d).filter(f => /^TEST-.*\.xml$/.test(f)) : []; if (!files.length) return null; const res = new Map(); let when = 0;
     for (const f of files) { const p = path.join(d, f); when = Math.max(when, fs.statSync(p).mtimeMs); for (const m of fs.readFileSync(p, 'utf8').matchAll(/<testcase\b([^>]*?)(\/>|>([\s\S]*?)<\/testcase>)/g)) { const a = k => (new RegExp('\\b' + k + '="([^"]*)"').exec(m[1]) || [])[1] || '', k = a('classname').split('.').pop() + '#' + a('name').replace(/\[.*$/, ''), s = /<(failure|error)\b/.test(m[3] || '') ? 'failed' : /<skipped\b/.test(m[3] || '') ? 'skipped' : 'passed'; const l = res.get(k) || []; l.push(s); res.set(k, l); } }
+    if (walk(path.join(ROOT, 'java', this.set, 'src')).some(f => fs.statSync(f).mtimeMs > when)) return null; /* the source is newer than the results */
     const all = [...res.values()].flat(); return { when: new Date(when).toISOString(), passed: all.filter(x => x === 'passed').length, failed: all.filter(x => x === 'failed').length, skipped: all.filter(x => x === 'skipped').length, of: t => { const l = res.get(t); return !l ? 'not run' : l.includes('failed') ? 'failed' : l.includes('passed') ? 'passed' : 'skipped'; } };
   }
   runJunit() { return new Promise((ok, no) => { const p = spawn(process.platform === 'win32' ? 'mvn.cmd' : 'mvn', ['-q', '-B', '-f', path.join(ROOT, 'java', this.set, 'pom.xml'), 'test'], { env: process.env, shell: process.platform === 'win32' }); p.on('error', () => no(Error('Maven (mvn) is not installed'))); p.on('close', () => ok(this.junit())); }); }

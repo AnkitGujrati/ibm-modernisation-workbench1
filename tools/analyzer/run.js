@@ -75,7 +75,7 @@ class Program {
   }
   block(kids) {
     for (const k of kids) {
-      if (++this.m.steps > 5e7) throw Error('too many steps: probably an endless loop');
+      if (++this.m.steps > 5e7) throw Error('too many steps: probably an endless loop'); if (this.m.deadline && this.m.steps % 1024 === 0 && Date.now() > this.m.deadline) throw Error('stopped after 15 seconds: too long or an endless loop');
       if (k.type === 'stmt') this.stmt(k.s);
       else if (k.type === 'if' || k.type === 'select') { const b = k.branches.find(b => b.kind === 'else' || b.kind === 'other' || this.test(b.cond)); if (b) this.block(b.children); }
       else if (k.type === 'loop' && k.loopKind !== 'for') { const u = k.loopKind === 'until'; if (u || this.test(k.cond)) do { try { this.block(k.children); } catch (x) { if (x.flow === FLOW.LEAVE) break; if (x.flow !== FLOW.ITER) throw x; } } while (u ? !this.test(k.cond) : this.test(k.cond)); }
@@ -150,7 +150,7 @@ class Program {
   screenAsk(s, f) {
     const l = f.screen.formats.get(s.io.format); if (!l || l.sfl) this.fail(s, 'cannot display format ' + s.io.format); const rows = l.control ? this.on(f, l, 'SFLDSP') ? f.sfl.get(l.control) || [] : [] : null;
     this.m.shown(s.io.format, this.fields(l), rows); const a = this.m.ask(s.io.format, this.fields(l), rows); if (l.control) f.changed.set(l.control, []);
-    const typed = (x, v) => { if (x.values && !x.values.includes(String(v).trim())) throw Error('the screen refuses ' + v + ' in ' + x.name); return read(x.type.char && !x.lower ? up(v) : v, x.type); };
+    const typed = (x, v) => { if (x.values && !x.values.includes(String(v).trim())) throw Error('the screen refuses ' + v + ' in ' + x.name); if (x.type.char && String(v).length > x.type.char) throw Error('the text does not fit in ' + x.name); return read(x.type.char && !x.lower ? [...String(v)].map(c => up(c).length === c.length ? up(c) : c).join('') : v, x.type); };
     for (const [k, i] of f.screen.keys) { const n = this.indds.get(i); if (n) this.v.set(n, a.key === k ? '1' : '0'); }
     if (a.key !== 'ENTER') { if (!f.screen.keys.has(a.key)) throw Error('the screen has no key ' + a.key); return; } /* CA keys send no data */
     for (const [n, v] of Object.entries(a.values || {})) { const x = l.fields.find(x => x.name === n && x.input); if (!x) throw Error('no input field ' + n + ' on ' + s.io.format); this.v.set(n, typed(x, v)); }

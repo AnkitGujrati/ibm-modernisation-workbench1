@@ -2,6 +2,7 @@ package com.workbench.attendance.repository;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertSame;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -143,5 +144,23 @@ public class JdbcFailureTest {
                 () -> service.enter(new DayEntryRequest(1, 20260401, 20260401, "L", "")));
         assertFalse(error instanceof RowInUseException);
         assertEquals("rollback", calls.get(calls.size() - 1));
+    }
+
+    /** ATTENT-R15: once the commit has succeeded the days are saved, so the user must not see an error. */
+    @Test
+    public void aFailureAfterTheCommitIsNotReportedAsAFailedSave() {
+        failing.add("setAutoCommit true");
+        assertEquals("saved", new JdbcUnitOfWork(connection).execute(() -> "saved"));
+        assertEquals(List.of("setAutoCommit false", "commit", "setAutoCommit true"), calls);
+    }
+
+    /** ATTENT-R15: everything was rolled back, so the user must still see the reason of the failed save. */
+    @Test
+    public void aFailureAfterTheRollbackDoesNotHideTheFailedSave() {
+        failing.add("setAutoCommit true");
+        RowInUseException inUse = new RowInUseException("locked");
+        assertSame(inUse, assertThrows(RuntimeException.class,
+                () -> new JdbcUnitOfWork(connection).execute(() -> { throw inUse; })));
+        assertEquals(List.of("setAutoCommit false", "rollback", "setAutoCommit true"), calls);
     }
 }
