@@ -2,12 +2,16 @@ package com.workbench.payroll.repository.jdbc;
 
 import com.workbench.payroll.repository.RepositoryException;
 import com.workbench.payroll.repository.UnitOfWork;
+import java.lang.System.Logger;
+import java.lang.System.Logger.Level;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.function.Supplier;
 
 /** One database transaction. The repositories that take part must use the same connection. */
 public class JdbcUnitOfWork implements UnitOfWork {
+    private static final Logger LOG = System.getLogger(JdbcUnitOfWork.class.getName());
+
     private final Connection connection;
     private boolean active;
 
@@ -25,7 +29,7 @@ public class JdbcUnitOfWork implements UnitOfWork {
             boolean autoCommit = connection.getAutoCommit();
             connection.setAutoCommit(false);
             T result = runAndCommit(work, autoCommit);
-            connection.setAutoCommit(autoCommit);
+            restoreAutoCommitAfterCommit(autoCommit);
             return result;
         } catch (SQLException e) {
             throw new RepositoryException("The database transaction failed", e);
@@ -48,6 +52,15 @@ public class JdbcUnitOfWork implements UnitOfWork {
                 failure.addSuppressed(rollbackFailure);
             }
             throw failure;
+        }
+    }
+
+    /** The work is already saved, so a failure here is logged and not reported as a failed transaction. */
+    private void restoreAutoCommitAfterCommit(boolean autoCommit) {
+        try {
+            connection.setAutoCommit(autoCommit);
+        } catch (SQLException e) {
+            LOG.log(Level.WARNING, "The transaction was committed, but auto-commit could not be restored", e);
         }
     }
 }
