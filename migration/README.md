@@ -45,7 +45,7 @@ node tools/dashboard/server.js
 
 Open http://localhost:4173. The page tests every rule of a set through the RPG source and through the Java, shows both results next to each other, and has forms to try your own input in both at once. It needs Node 18 and a Java 17 JDK; Maven only for "Run the Java tests". The server listens on your own computer only.
 
-`node tools/dashboard/server.js check <set>` does the same in the terminal, `export <set>` writes `migration/<set>/dashboard.html`, a page with the last results that opens in any browser.
+`node tools/dashboard/server.js check <set>` does the same in the terminal, `export <set>` writes `migration/<set>/dashboard.html`, a page with the last results that opens in any browser. `export all` puts every set on one page, `migration/dashboard.html`; that page is published as a private web page, whose address is in `migration/dashboard-link.json`.
 
 | Result | Meaning |
 | --- | --- |

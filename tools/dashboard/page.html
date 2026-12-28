@@ -1,8 +1,9 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>RPG and Java side by side</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>From RPG to Java, rule by rule</title>
+<meta name="claude:search" content="Dashboard of a migration from RPG to Java. It lists every business rule and shows the result of the original RPG program and of the new Java program next to each other, with coloured tiles, a result bar for each program and highlighted differences. Also called a side-by-side comparison or equivalence test report.">
 <style>
 :root{color-scheme:light dark;--bg:#f6f7f8;--card:#fff;--ink:#1a1c1e;--dim:#5b6167;--line:#dcdfe3;--go:#1f5fbf;--goink:#fff;--ok:#1a7f37;--chg:#1f5fbf;--bad:#c0272d;--badbg:#ffe27a;--chgbg:#cfe2ff;--rpg:#6a4ce2;--java:#c2410c;--rpgbg:#f1eefd;--javabg:#fdf0e9;--grey:#6b7280}
-@media(prefers-color-scheme:dark){:root{--bg:#141618;--card:#1d2023;--ink:#e8eaec;--dim:#a2a9b0;--line:#363b40;--go:#7eb0ff;--goink:#10233f;--ok:#5ecb7a;--chg:#7eb0ff;--bad:#ff8a8a;--badbg:#6b5200;--chgbg:#1f4a85;--rpg:#6a4ce2;--java:#c2410c;--rpgbg:#262040;--javabg:#38241a;--grey:#8b929c}}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#141618;--card:#1d2023;--ink:#e8eaec;--dim:#a2a9b0;--line:#363b40;--go:#7eb0ff;--goink:#10233f;--ok:#5ecb7a;--chg:#7eb0ff;--bad:#ff8a8a;--badbg:#6b5200;--chgbg:#1f4a85;--rpg:#6a4ce2;--java:#c2410c;--rpgbg:#262040;--javabg:#38241a;--grey:#8b929c}}:root[data-theme=dark]{color-scheme:dark;--bg:#141618;--card:#1d2023;--ink:#e8eaec;--dim:#a2a9b0;--line:#363b40;--go:#7eb0ff;--goink:#10233f;--ok:#5ecb7a;--chg:#7eb0ff;--bad:#ff8a8a;--badbg:#6b5200;--chgbg:#1f4a85;--rpg:#6a4ce2;--java:#c2410c;--rpgbg:#262040;--javabg:#38241a;--grey:#8b929c}:root[data-theme=light]{color-scheme:light}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}main{max-width:1180px;margin:0 auto;padding:20px 16px 60px}
 h1{font-size:22px;margin:0}h2{font-size:17px;margin:28px 0 8px}p{margin:6px 0}.dim{color:var(--dim)}header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .hero{background:linear-gradient(115deg,#1e1b4b 0%,#4c35b8 55%,#c2410c 130%);color:#fff;padding:26px 16px 78px}.hero>div{max-width:1148px;margin:0 auto}.hero h1{font-size:28px;letter-spacing:-.01em}.hero .dim,.hero .failed{color:#e4e0ff}.hero .failed{font-weight:600}.hero select{background:#fff;color:#1e1b4b;border:0;font-weight:600}
@@ -72,7 +73,7 @@ function rule(r) {
 function draw() {
   app.replaceChildren(); const live = !FIXED, p = document.getElementById('pick'); if (!D) return;
   const c = k => D.rules.filter(r => r.status === k).length, bad = c('different'), rnd = D.random, gaps = D.rules.filter(r => /^NO SCENARIO/.test(r.reason)).length, good = !bad && !gaps && !rnd.different.length && !(D.junit && D.junit.failed);
-  document.getElementById('sub').textContent = D.title + ', tested ' + new Date(D.when).toLocaleString() + (live ? '' : '. This page shows saved results; to run tests yourself, start node tools/dashboard/server.js'); document.getElementById('sub').className = 'dim';
+  document.getElementById('sub').textContent = D.title + ', tested ' + new Date(D.when).toLocaleString() + (live ? '' : '. This page shows saved results.'); document.getElementById('sub').className = 'dim';
   const mix = l => el('div', { class: 'mix', role: 'img', 'aria-label': ['same', 'changed', 'different', 'none'].map(k => LABEL[k].slice(2) + ' ' + l.filter(r => r.status === k).length).join(', ') }, ['same', 'changed', 'different', 'none'].map(k => { const n = l.filter(r => r.status === k).length; return n ? el('i', { class: 'm-' + k, style: 'flex:' + n, title: LABEL[k].slice(2) + ': ' + n }) : null; }));
   app.append(el('div', { class: 'tiles' }, [['same', '✓ Same result'], ['changed', '✎ Changed as approved'], ['different', '✕ Unexpected difference'], ['none', '– Not compared']].map(([k, l]) => el('button', { class: 'tile t-' + (k === 'different' && !c(k) ? 'zero' : k), 'aria-pressed': String(filter === k), title: 'Show these rules', onclick: () => { filter = filter === k ? 'all' : k; draw(); } }, el('b', {}, c(k)), el('span', {}, l)))));
   app.append(el('div', { class: 'verdict' }, el('b', { class: good ? 'same' : 'different' }, good ? '✓ No unexpected differences in ' + D.rules.length + ' rules' : '✕ Something needs attention'), mix(D.rules), el('p', { class: 'dim' }, 'The RPG side runs the original source in an emulator written for this project, not on an IBM i.')));
@@ -85,7 +86,9 @@ function draw() {
   const show = D.rules.filter(r => filter === 'all' || r.status === filter); app.append(show.length ? el('div', { class: 'card' }, show.map(rule)) : el('p', { class: 'dim' }, 'No rules here.'));
 }
 (async () => {
-  if (FIXED) { D = FIXED; SET = D.set; draw(); return; }
+  if (FIXED) { /* one set, or several to choose from */
+    const all = [].concat(FIXED), use = n => { D = all.find(x => x.set === n); SET = n; filter = 'all'; opened = ''; draw(); }; if (all.length > 1) { const q = el('select', { 'aria-label': 'Migration', onchange: () => use(q.value) }, all.map(x => el('option', { value: x.set }, x.set))); document.getElementById('pick').append(q); } use(all[0].set); return;
+  }
   const s = await api('sets'), start = () => work('Testing all rules, this takes a few seconds …', async () => { D = null; own = null; D = await api('all', { set: SET }); }), q = el('select', { 'aria-label': 'Migration', onchange: () => { if (busy) { q.value = SET; return; } SET = q.value; start(); } }, s.map(x => el('option', { value: x }, x))); document.getElementById('pick').append(q); SET = s[0]; start();
 })();
 </script></body></html>

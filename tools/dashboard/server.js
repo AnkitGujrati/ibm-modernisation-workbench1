@@ -3,6 +3,7 @@
      node tools/dashboard/server.js                 open http://localhost:4173 and test there
      node tools/dashboard/server.js check <set>     the same in the terminal; ends with RESULT: PASS or FAIL
      node tools/dashboard/server.js export <set>    writes migration/<set>/dashboard.html, a page with the results that opens anywhere
+     node tools/dashboard/server.js export all      writes migration/dashboard.html with every set, to publish as one web page
    Needs Node 18 and a Java 17 JDK; Maven only for the button that runs the Java tests. */
 'use strict';
 const http = require('http'), fs = require('fs'), path = require('path'), { Engine, sets, ROOT } = require('./engine.js');
@@ -34,6 +35,7 @@ function serve(port) {
 }
 async function main([cmd, set, runs, sd]) {
   if (!cmd) return serve(+process.env.PORT || 4173); if (!['check', 'export'].includes(cmd) || !set) { console.error('use: server.js [check|export <set> [random runs] [seed]]'); process.exitCode = 2; return; }
+  if (cmd === 'export' && set === 'all') { const l = []; for (const s of sets()) l.push(await withEngine(s, e => e.full(+runs || 40, +sd || 1))); const f = path.join(ROOT, 'migration', 'dashboard.html'), ok = l.every(passes); fs.writeFileSync(f, page(l)); console.log('wrote ' + path.relative(ROOT, f) + ' with ' + l.map(d => d.set).join(', ')); console.log(ok ? 'RESULT: PASS' : 'RESULT: FAIL'); process.exitCode = ok ? 0 : 1; return; }
   const d = await withEngine(set, e => e.full(+runs || 40, +sd || 1)), n = k => d.rules.filter(r => r.status === k).length;
   for (const r of d.rules) if (r.status === 'different' || /^NO SCENARIO/.test(r.reason) || /^change/.test(r.decision) && r.status === 'same') console.log('PROBLEM ' + r.id + ' ' + (r.reason || (r.status === 'same' ? 'approved as a change, but no scenario shows it' : d.scenarios.filter(s => s.verdict === 'different' && s.rules.includes(r.id)).map(s => s.title + ': ' + s.note).join('; '))));
   for (const x of d.random.different.slice(0, 3)) console.log('PROBLEM ' + x.id + ' ' + x.note + ' ' + JSON.stringify(x.input));
