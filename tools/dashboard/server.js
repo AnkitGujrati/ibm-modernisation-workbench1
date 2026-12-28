@@ -6,8 +6,10 @@
      node tools/dashboard/server.js export all      writes migration/dashboard.html with every set, to publish as one web page
    Needs Node 18 and a Java 17 JDK; Maven only for the button that runs the Java tests. */
 'use strict';
-const http = require('http'), fs = require('fs'), path = require('path'), { Engine, sets, ROOT } = require('./engine.js');
-const page = data => fs.readFileSync(path.join(__dirname, 'page.html'), 'utf8').replace('/*DATA*/null', () => JSON.stringify(data).replace(/</g, '\\u003c'));
+const http = require('http'), fs = require('fs'), path = require('path'), { Engine, sets, ROOT } = require('./engine.js'), { build } = require('../system/model.js');
+const safe = x => JSON.stringify(x).replace(/</g, '\\u003c'), part = f => fs.readFileSync(path.join(__dirname, '../system', f), 'utf8');
+/* the page of all sets and the live page also hold the original system: the tab "Ask the system" */
+const page = (data, system) => fs.readFileSync(path.join(__dirname, 'page.html'), 'utf8').replace('/*DATA*/null', () => safe(data)).replace('/*SYSTEM*/null', () => system ? safe(system) : 'null').replace('/*ANSWER*/', () => system ? part('answer.js') : '').replace('/*VIEW*/', () => system ? part('view.js') : 'const drawSystem = () => {};');
 const withEngine = async (set, f) => { const e = new Engine(set); try { e.compile(); return await f(e); } finally { e.close(); } };
 const passes = d => !d.rules.some(r => r.status === 'different' || /^NO SCENARIO/.test(r.reason) || /^change/.test(r.decision) && r.status === 'same') && !d.random.different.length && !(d.junit && d.junit.failed);
 const seed = () => Math.floor(Date.now() / 1000) % 100000;
@@ -27,7 +29,7 @@ function serve(port) {
     const send = (c, t, b) => { r.writeHead(c, { 'content-type': t, 'cache-control': 'no-store', 'x-content-type-options': 'nosniff' }); r.end(b); };
     /* only pages from this computer may ask it to run something */
     if (!/^(localhost|127\.0\.0\.1):\d+$/.test(q.headers.host || '')) return send(403, 'text/plain', 'open this page as localhost');
-    if (q.method === 'GET' && q.url === '/') return send(200, 'text/html; charset=utf-8', page(null));
+    if (q.method === 'GET' && q.url === '/') return send(200, 'text/html; charset=utf-8', page(null, build()));
     const n = q.url.replace(/^\/api\//, ''); if (q.method !== 'POST' || !Object.hasOwn(api, n) || !/^application\/json/.test(q.headers['content-type'] || '')) return send(404, 'text/plain', 'not found');
     let t = ''; q.on('data', x => { t += x; if (t.length > 1e5) q.destroy(); }); q.on('end', () => queue(async () => { const b = JSON.parse(t || '{}'); b.runs = Math.max(1, Math.min(300, +b.runs || 40)); b.seed = +b.seed || 1; return api[n](b); }).then(x => send(200, 'application/json', JSON.stringify(x)), e => send(400, 'application/json', JSON.stringify({ error: e.message }))));
   });
@@ -35,7 +37,7 @@ function serve(port) {
 }
 async function main([cmd, set, runs, sd]) {
   if (!cmd) return serve(+process.env.PORT || 4173); if (!['check', 'export'].includes(cmd) || !set) { console.error('use: server.js [check|export <set> [random runs] [seed]]'); process.exitCode = 2; return; }
-  if (cmd === 'export' && set === 'all') { const l = []; for (const s of sets()) l.push(await withEngine(s, e => e.full(+runs || 40, +sd || 1))); const f = path.join(ROOT, 'migration', 'dashboard.html'), ok = l.every(passes); fs.writeFileSync(f, page(l)); console.log('wrote ' + path.relative(ROOT, f) + ' with ' + l.map(d => d.set).join(', ')); console.log(ok ? 'RESULT: PASS' : 'RESULT: FAIL'); process.exitCode = ok ? 0 : 1; return; }
+  if (cmd === 'export' && set === 'all') { const l = []; for (const s of sets()) l.push(await withEngine(s, e => e.full(+runs || 40, +sd || 1))); const f = path.join(ROOT, 'migration', 'dashboard.html'), ok = l.every(passes); fs.writeFileSync(f, page(l, build())); console.log('wrote ' + path.relative(ROOT, f) + ' with ' + l.map(d => d.set).join(', ')); console.log(ok ? 'RESULT: PASS' : 'RESULT: FAIL'); process.exitCode = ok ? 0 : 1; return; }
   const d = await withEngine(set, e => e.full(+runs || 40, +sd || 1)), n = k => d.rules.filter(r => r.status === k).length;
   for (const r of d.rules) if (r.status === 'different' || /^NO SCENARIO/.test(r.reason) || /^change/.test(r.decision) && r.status === 'same') console.log('PROBLEM ' + r.id + ' ' + (r.reason || (r.status === 'same' ? 'approved as a change, but no scenario shows it' : d.scenarios.filter(s => s.verdict === 'different' && s.rules.includes(r.id)).map(s => s.title + ': ' + s.note).join('; '))));
   for (const x of d.random.different.slice(0, 3)) console.log('PROBLEM ' + x.id + ' ' + x.note + ' ' + JSON.stringify(x.input));

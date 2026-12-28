@@ -61,6 +61,22 @@ Each set describes its tests in `migration/<set>/scenarios.js`: `scenarios` (inp
 ### Token test: with and without the saving rules
 Two agents get the same task, one with the saving rules and one without. `tools/token-test/task.md` holds the task and both sets of rules. To repeat it, ask Claude Code: "Run the token test for <set>". The first words of each agent's message must be `Token test: <set>, with rules` or `Token test: <set>, without rules`; `node tools/tokens.js` finds the runs by them. Then `node tools/token-test/grade.js <folder>` checks the answers against `answers.json`, which was read from the source by hand. What the answers were worth goes into `tools/token-test/results.json`, and the dashboard shows both. More runs of the same task are averaged.
 
+## Ask the system
+The dashboard of all sets has a second tab, "Ask the system". It covers programs, tables, scheduled jobs, commands, CL programs, screens, reports, triggers, data areas and documents. It answers questions such as "What happens if I change ITEMMAST?" with the source lines, and draws clickable diagrams. In the terminal: `node tools/analyzer/cli.js ask "When does ARPAYP run?"`. The answers are looked up without AI. For open questions, ask Claude Code.
+
+**Your own documents:** put `.md` or `.txt` files in `migration/documents/`. Word and PDF files must be saved as text first.
+
+**What is really used:** only the IBM i knows. Run this there, with your library name, and save the result with its header line as `migration/usage.csv`:
+
+```sql
+SELECT OBJNAME AS OBJECT, OBJTYPE AS TYPE,
+       VARCHAR_FORMAT(LAST_USED_TIMESTAMP, 'YYYY-MM-DD') AS LAST_USED,
+       DAYS_USED_COUNT AS DAYS_USED
+  FROM TABLE(QSYS2.OBJECT_STATISTICS('YOURLIB', '*PGM *FILE *CMD *DTAARA'))
+```
+
+Git ignores that file, because it describes a real system. A program without recorded use is a question for the people who know the work, not proof that it can go: some run once a year.
+
 ## Proof that Java and RPG match
 
 | Command | What it proves |

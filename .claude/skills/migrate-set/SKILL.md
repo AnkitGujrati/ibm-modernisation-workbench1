@@ -10,6 +10,8 @@ You are the lead. You plan, hand work to the specialist agents, check what comes
 The set is `$ARGUMENTS`. If it is empty, run `node tools/analyzer/cli.js sets` and ask which one.
 
 ## Which programs
+`node tools/analyzer/cli.js ask "<question>"` answers who calls, changes or starts what, what runs when and what a change affects, with source lines. Use it for the scope and to answer the person's questions. If `migration/usage.csv` exists, name the programs without recorded use in the scope and ask the person about them; never leave a program out for that reason alone.
+
 `node tools/analyzer/cli.js where` shows the source in use. If the person names another Git repository, run `connect <address>`; for newer code in it, run `refresh`. Never ask for a password or token: Git uses the sign-in already on their computer. Never write to a connected repository. If `connect` reports programs missing from `sets.json`, propose new sets from `inventory` and get the person's agreement before changing that file.
 
 Always start with `node tools/analyzer/cli.js status <set>` and carry on from the first open step.

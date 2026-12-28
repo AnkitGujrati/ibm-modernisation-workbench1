@@ -22,7 +22,7 @@ jobs:
       - name: Rules cite real source and miss nothing
         run: node tools/analyzer/cli.js check-rules payroll
       - name: RPG emulator
-        run: node --test tools/analyzer/run.test.js tools/tokens.test.js
+        run: node --test tools/analyzer/run.test.js tools/tokens.test.js tools/system/system.test.js
       - name: Java tests, with a real SQL database
         run: mvn -B -f java/payroll/pom.xml test
       - name: Every approved rule has Java and a test
