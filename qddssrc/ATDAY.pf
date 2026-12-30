@@ -1,9 +1,0 @@
-     A* ATDAY - One record for each leave or WFH day of a person
-     A                                      UNIQUE
-     A          R ATDAYR                    TEXT('Leave and WFH days')
-     A            ADEMPN         7P 0       TEXT('Employee number')
-     A            ADDATE         8P 0       TEXT('Date yyyymmdd')
-     A            ADTYPE         1A         TEXT('L=Leave W=WFH')
-     A            ADREAS        30A         TEXT('Reason')
-     A          K ADEMPN
-     A          K ADDATE
