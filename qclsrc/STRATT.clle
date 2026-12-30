@@ -1,0 +1,6 @@
+/* STRATT - Start the leave and WFH application */
+             PGM
+             ADDLIBLE   LIB(ATTDTA) POSITION(*LAST)
+             MONMSG     MSGID(CPF2103)
+             CALL       PGM(ATTMNU)
+             ENDPGM
