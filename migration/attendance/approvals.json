@@ -5,5 +5,12 @@
   "words": "approve",
   "asked": "Do you approve the 48 attendance rules as they are, or do you want to change any?",
   "meaning": "All 48 rules approved as they are (keep). The 17 business questions stay open."
+ },
+ "result": {
+  "by": "AnkitGujrati",
+  "on": "2026-12-31",
+  "words": "yes",
+  "asked": "Do you accept the attendance result, with the print layout and the IBM i saving test left for later?",
+  "meaning": "Result accepted. Print layout (ATTRPT-R08, ATTRPT-R10) and a real save on an IBM i are left for later; the other open points in review.md stay open."
  }
 }
