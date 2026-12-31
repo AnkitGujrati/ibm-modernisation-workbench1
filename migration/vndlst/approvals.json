@@ -4,5 +4,12 @@
   "on": "2026-12-31",
   "words": "I approve the 14 rules. Keep them all as they are.",
   "meaning": "All 14 rules kept as the RPG does them. The suggestions in suggestions.json were not used: the total loses its first digits like the RPG (R07), and the printed page with headings and page breaks is built now (R04, R08 to R11)."
+ },
+ "result": {
+  "by": "AnkitGujrati",
+  "on": "2026-12-31",
+  "words": "YES",
+  "asked": "Do you accept the vendor listing (vndlst) as finished, with the real Db2 and real printout checks left for later?",
+  "meaning": "Result accepted. A run on Db2 for i and a comparison with a real printout are left for later; the other points in review.md stay as they are."
  }
 }

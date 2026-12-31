@@ -16,6 +16,6 @@ Verdict: **ACCEPT**, by the equivalence-reviewer agent, on 2026-12-31. All findi
 - The reviewer broke the Java in 24 ways. The tests caught 21. Two others are finding 3; the last, swapped database columns, can only be caught by the database tests.
 
 ## Not proven
-- The 4 database tests have not run yet: they need GitHub Actions. Nothing has run on Db2 for i.
+- Nothing has run on Db2 for i. The 4 database tests passed on GitHub Actions with H2 (run 52958087993, all 50 tests).
 - The page was not compared with a real printout. 66 lines, a new page after line 60 and the date order are assumptions.
 - The digit loss of R07 assumes the compiler default TRUNCNBR(*YES).
