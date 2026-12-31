@@ -64,7 +64,7 @@ final class HrMessage {
 
     /** Removes blanks in front and at the end, but no other white space, as %TRIM does. */
     private static String trimBlanks(String text) {
-        return text.replaceAll("^ +| +$", "");
+        return text.replaceAll("^ +| +\\z", "");
     }
 
     /** ATTSND-R17, changed: these signs have a meaning in XML. The reader turns them back into the original text. */

@@ -7,13 +7,17 @@ import java.sql.SQLException;
 /**
  * A data queue on IBM i, reached through the SQL procedure QSYS2.SEND_DATA_QUEUE.
  *
- * <p><b>THIS CLASS HAS NEVER RUN ON AN IBM i.</b> The names of the procedure and its parameters come from memory of the
- * IBM documentation and were not looked up again. Before use, check on the real system:
+ * <p><b>THIS CLASS HAS NEVER RUN ON AN IBM i.</b> The IBM documentation, which has a page for release 7.4, describes
+ * the procedure as similar to QSNDDTAQ, with the three parameters used below. The optional KEY_DATA and ASYNCHRONOUS
+ * are left out. Before use, check on the real system:
  * <ul>
- * <li>that the release has the procedure and that the parameters are called as below;
- * <li>that the library may be *LIBL, as in the RPG, and that the library list of the connection contains ATTDTA;
- * <li>that the bytes on the queue are the same as those of the RPG. The RPG sends the character set of its job. Here it
- *     depends on the character set of the database job.
+ * <li>that the installed release has the procedure;
+ * <li>that the library may be *LIBL, as in the RPG. The documentation confirms this for QSNDDTAQ and for
+ *     RECEIVE_DATA_QUEUE, but it was not confirmed for this procedure. If it may, the library list of the connection
+ *     must contain ATTDTA; if not, name the library;
+ * <li>that the bytes on the queue are the same as those of the RPG. The procedure converts the text to the character
+ *     set (CCSID) of the job, here the database job, which can differ from that of the RPG job. The variants with
+ *     _BINARY and _UTF8 in their name are not used.
  * </ul>
  */
 public class IbmiDataQueue implements MessageQueue {
