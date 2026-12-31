@@ -1,0 +1,7 @@
+{
+ "ATTSND-R11": { "decision": "change", "note": "Outcome (b): a day with another type than L or W is not sent. The message of the job names the employee and the date." },
+ "ATTSND-R14": { "decision": "change", "note": "Outcome (b): the message has the real date, for example 2026-12-31." },
+ "ATTSND-R17": { "decision": "change", "note": "Outcome (b): signs such as & and < are written the way XML requires, so that HR can read the message." },
+ "ATTSND-R21": { "decision": "change", "note": "Outcome (b): the application notes the message first, in an extra table, and then sends it. Only one run at a time." },
+ "ATTSND-R26": { "decision": "keep", "note": "Outcome (a): the reason is sent as it is now. Ask HR whether they need it before this goes live." }
+}

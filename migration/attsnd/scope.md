@@ -47,7 +47,7 @@ One queue entry for each day, one line of text without line breaks and without a
 
 ```
 <ProcessAttendance>
-<ApplicationArea><Sender>ATTAPP</Sender><CreationDateTime>2026-12-31T20:00:00</CreationDateTime><BODID>0001001-20260414-00001</BODID></ApplicationArea>
+<ApplicationArea><Sender>ATTAPP</Sender><CreationDateTime>1231-20-26T20:00:00</CreationDateTime><BODID>0001001-20260414-00001</BODID></ApplicationArea>
 <DataArea><Process/><Attendance><EmployeeID>0001001</EmployeeID><Date>2026-04-14</Date><Type>WFH</Type><Reason>Work from home</Reason></Attendance></DataArea>
 </ProcessAttendance>
 ```
@@ -55,12 +55,12 @@ One queue entry for each day, one line of text without line breaks and without a
 | Part | Content |
 | --- | --- |
 | Verb | `Process`, `Change` or `Cancel`, in the first tag, the empty tag in DataArea and the last tag |
-| CreationDateTime | Job date, `T`, time of sending; no time zone. The date is probably wrong today (gap 3) |
+| CreationDateTime | Job date, `T`, time of sending; no time zone. Shown as the program text gives it, month and day in the wrong place (gap 3) |
 | BODID | Employee (7 digits), date yyyymmdd, message count of that day (5 digits), with hyphens |
 | EmployeeID | 7 digits with leading zeros |
 | Date | The leave or WFH day, yyyy-mm-dd |
 | Type | `LEAVE` for `L`; `WFH` for anything else |
-| Reason | Trimmed; `<Reason></Reason>` when blank. Not escaped (gap 4) |
+| Reason | Trimmed; `<Reason></Reason>` when blank. Not escaped (gap 4), readable (gap 5) |
 
 A `Cancel` carries the type and reason last sent. The longest possible message is 366 characters, so 500 is enough. ATTENDANCE-README.md (line 15) says the form is only an example in the style of STAR, not an official STAR message.
 
@@ -82,13 +82,13 @@ The receiving side
 2. **No answer comes back.** ATSENT `S` only means "put on the queue". Find out: how a rejected or lost message is noticed and sent again, whether order matters, and what the receiver does with the same BODID twice. That can happen: the message goes out before ATSENT is saved (lines 45 to 50, 63 and 64), so a failure in between sends it again in the next run.
 
 Behaviour that needs a decision
-3. **The creation date is probably wrong.** ATTSND uses `*DATE` as yyyymmdd (lines 22, 75 and 84 to 88) but has no `DATEDIT(*YMD)`, unlike the other six programs that use `*DATE`. RPG then gives month-day-year: 31 December 2026 becomes `1231-20-26` in CreationDateTime and 12312026 in ASLAST. The `Date` of the leave day is not affected. The emulator always supplies yyyymmdd, so **comparing Java with it will not show this**. Find out: what a real message or ASLAST value looks like on the IBM i, and whether Java must repeat or correct it.
-4. **The reason is not escaped.** A reason with `&` or `<` gives invalid XML (line 106); ATTENT accepts any text. Find out: whether this occurs, and whether Java should escape it.
-5. **Reasons can be sensitive.** The sample data has `Sick`, and the reason leaves the application. Find out: whether HR needs it and who can read the queue.
+3. **The creation date is probably wrong.** ATTSND uses `*DATE` as yyyymmdd (lines 22, 75 and 84 to 88) but has no `DATEDIT(*YMD)`, unlike the other six programs that use `*DATE`. RPG then gives month-day-year: 31 December 2026 becomes `1231-20-26` in CreationDateTime and 12312026 in ASLAST. The `Date` of the leave day is not affected. The emulator follows the same rule: with job date 20261231 it also gives `1231-20-26` and 12312026, so **a comparison shows this**. It is not proof of what a real IBM i does. Find out: what a real message or ASLAST value looks like there, and whether Java must repeat or correct it (ATTSND-R14).
+4. **The reason is not escaped.** A reason with `&` or `<` gives invalid XML (line 106); ATTENT accepts any text. Find out: whether this occurs, and whether Java should escape it (ATTSND-R17). Days already sent with such a sign are not sent again by themselves.
+5. **Reasons can be sensitive.** The sample data has `Sick`, and the reason leaves the application. Find out: whether HR needs it (ATTSND-R26) and who can read the queue.
 
 Not in the repository
 6. **Whether the job is active, and how it runs.** ATTSNDC adds ATTDTA itself, but the job must find ATTSNDC first, and its call names no library (ATTSCHED line 3). Find out: whether the schedule entry exists, its user and library list.
-7. **Failures.** Neither program handles errors (missing or full queue, locked row), and the count goes only to a job message. Find out: who watches the job.
+7. **Failures.** Neither program handles errors (missing or full queue, locked row), and the count goes only to a job message. In a batch job an unhandled error normally makes the system ask the operator, and the job waits for the answer; it can then keep a row lock in ATSENT and hold up its job queue, including the next run. The settings that decide this (how questions are answered, the job queue) are not in the repository. Find out: these settings, and who watches the job.
 8. **Proof that it has run.** ATTENDANCE-README.md (line 4) says the programs have not been compiled on an IBM i; no real message is kept here. Find out: whether ATSENT already holds real rows. If so, Java must continue with them, or every day is sent again as `Process`.
 9. **Users of ATSENT.** No other program reads it. Find out: whether anyone checks it by query.
 
@@ -108,7 +108,7 @@ It calls no program or helper of this repository, so nothing has to be built bef
 - Both versions save each day separately (ATTENT-R14, decision `keep`). A run during an entry sends the days saved so far; the rest follow in the next run.
 - The Java sender must read only committed ATDAY rows. The attendance Java counts with uncommitted read (`SqlDialect`, `WITH UR`); copied here, that could send a day that is then rolled back.
 
-**Locking.** ATTSND opens ATDAY for input only and takes no lock. It opens ATSENT for update (line 4), so each row found by the chain (line 27) or read (lines 56 and 67) is locked until it is updated or the next row is read, also when nothing is sent. A row locked elsewhere can stop the run, because there is no error handling.
+**Locking.** ATTSND opens ATDAY for input only and takes no lock. It opens ATSENT for update (line 4), so each row found by the chain (line 27) or read (lines 56 and 67) is locked until it is updated or the next row is read, also when nothing is sent. A row locked elsewhere can interrupt the run, because there is no error handling (gap 7).
 
 **Number range.** ASCNT, the message count of a day, is the last part of the BODID. Java must continue it from the existing row.
 
@@ -124,10 +124,10 @@ The set ends at ATHRQ. What crosses it is the text of the message; the count and
 | Situation | Result |
 | --- | --- |
 | Same ATSENT, one after the other | The second finds nothing to send, so this compares nothing |
-| Same ATSENT, at the same time | A new day can be sent twice with the same BODID; the second write then breaks the unique key and stops that run |
+| Same ATSENT, at the same time | A new day that both handle at the same moment is sent twice with the same BODID; the second write then breaks the unique key, an unhandled error in that run (gap 7) |
 | Own ATSENT for Java, same queue | HR gets every change twice; with an empty ATSENT, Java sends every day again as `Process` |
 
-So only one version may send to ATHRQ. To compare, run Java on copies of ATDAY and ATSENT taken together just before the RPG run, and send to a test queue or file. Compare messages and ATSENT rows, except the time of sending and the date of gap 3.
+So only one version may send to ATHRQ. To compare, run Java on copies of ATDAY and ATSENT taken together just before the RPG run, and send to a test queue or file. Compare messages and ATSENT rows, except the time of sending. The creation date and ASLAST are compared too: with answer (a) of ATTSND-R14 they must be equal, with (b) Java must show the approved correction.
 
 ## Shared helpers
 None. No RPG helper copy has to stay because of this flow.
@@ -141,14 +141,20 @@ The analyzer lists no program that writes several tables without commit, because
 
 The next run normally repeats the message with the same BODID. If ATDAY changes before that run, it goes wrong:
 - **New day sent, then deleted:** ATSENT has no row, so no `Cancel` is ever sent and HR keeps the day.
+- **Cancelled day entered again and sent, then deleted:** the row still says `X`, so no `Cancel` follows and HR keeps the day.
 - **Day sent, then changed:** the new content goes out under the BODID already used. A receiver that ignores repeated BODIDs misses it.
+- **Change sent, then changed back:** ATSENT equals the day, so nothing is sent and HR keeps the wrong content.
+- **Cancel sent, then the day entered again with other content:** a `Change` goes out, under the BODID of the `Cancel`, for a day that HR has cancelled.
 - **Cancel sent, then the same day entered again:** ATSENT still says `S` with the same values, so nothing is sent and HR has no day.
 
 For Java:
 - QSNDDTAQ is not part of a database transaction, so a `UnitOfWork` cannot cover the queue. Use one `UnitOfWork` per day, never one for the whole run: a rollback of the run would send everything again.
-- Keep the order send, then save. Saving first would lose a message without a trace.
-- Closing the gap completely needs an extra step, such as saving the message in a table before sending. That is a change for a person to decide, together with gap 2.
-- Database transactions need ATSENT to be journaled; ATTBLD does not start journaling. Check it on the IBM i.
+- The order depends on the answer to ATTSND-R21:
+  - **(a) As now:** send, then save the ATSENT row. Saving first, without more, would lose a message without a trace.
+  - **(b) Save first:** a new table keeps the messages, because ATSENT has no field for them. The ATSENT row and the message, marked as not yet sent, are saved in one `UnitOfWork`; then the message is put on the queue; then it is marked as sent. A run first sends what is not yet marked, in order and unchanged (same BODID, same creation time), counts it in its own total, and then compares the days. A stop between the queue and the mark sends the same message twice.
+- Answer (b) needs **only one run at a time**: a run cannot tell messages left by a broken run from those of a run that is still busy. A second run must end without sending. The guard must be released when a run breaks off.
+- With (b), the layout of the new table and how long sent messages are kept in it are still open. The messages contain the reason, unless ATTSND-R26 is answered (b).
+- Database transactions need journaling: for ATSENT, and with (b) also for the new table. ATTBLD does not start journaling. Check it on the IBM i.
 
 ## Cut-over
 **No call has to be removed from MAINMNU, NITEJOB, MTHEND or ATTMNU.** The way in is the job schedule.
@@ -161,10 +167,10 @@ For Java:
 1. Let the last RPG run finish and check that it ended normally. Then hold the scheduled job.
 2. Give ATSENT to Java **with its rows**. Do not empty it or start a new one.
 3. Start Java. If no day changed since the last RPG run, the first run must send nothing; anything else is a fault. Test this on copies first.
-4. Schedule Java, with a guard against two runs at once. The RPG has none.
+4. Schedule Java, with a guard against two runs at once. The RPG has none. With answer (b) of ATTSND-R21 the guard is a condition, not an extra.
 
 - **Do not run ATTSCHED again.** It would add the job a second time, and then two versions or two RPG runs can send at 20:00.
 - Holding the job does not stop someone from calling ATTSND or ATTSNDC directly. Whether to restrict them is a decision for a person.
-- **Going back:** stop Java, then release the RPG job on the same ATSENT. This works only if Java kept the codes and values above. No program tests ASLAST, so another date there does no harm to ATTSND.
+- **Going back:** stop Java, then release the RPG job on the same ATSENT. This works only if Java kept the codes and values above. With answer (b) of ATTSND-R21, first let Java send all messages that are not yet marked as sent: the RPG does not know the new table and would never send them. No program tests ASLAST, so another date there does no harm to ATTSND.
 - **Not decided:** how Java is scheduled, how it reaches the queue, and who sees the count or a failure (gap 7).
-- **Before the switch:** settle gaps 1, 3, 4 and 8. The emulator shows the messages, but not a real queue, locks or the date of gap 3.
+- **Before the switch:** settle gaps 1, 3, 4, 5, 7 and 8. The emulator shows the messages, including the date of gap 3, but not a real queue, locks or how a real job reacts to an error.
