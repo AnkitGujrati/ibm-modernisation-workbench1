@@ -54,3 +54,26 @@ jobs:
       - name: RPG source and Java give the same attendance report
         if: success() || failure()
         run: node tools/compare-attendance.js 200 1
+  vndlst:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 17
+          cache: maven
+      - name: Rules cite real source and miss nothing
+        run: node tools/analyzer/cli.js check-rules vndlst
+      - name: Java tests, with a real SQL database
+        run: mvn -B -f java/vndlst/pom.xml test
+      - name: Every approved rule has Java and a test
+        if: success() || failure()
+        run: node tools/analyzer/cli.js check-trace vndlst
+      - name: RPG source and Java give the same vendor listing
+        if: success() || failure()
+        run: node tools/compare-vndlst.js 200 1
