@@ -1,0 +1,5 @@
+{
+ "CUSTLST-R01": { "decision": "keep", "note": "Same as the RPG: every customer is listed and counted, whatever the status." },
+ "CUSTLST-R08": { "decision": "change", "note": "Outcome (b): customers without a region get a total line of their own, 'No region', and the final total is always right, also when no customer has a region. CUSTLST-R05, R06, R07 and R09 follow this." },
+ "CUSTLST-R12": { "decision": "keep", "note": "Same as the RPG, as for the vendor listing." }
+}
