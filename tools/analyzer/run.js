@@ -9,7 +9,12 @@ const abs = x => x < 0n ? -x : x, gcd = (a, b) => { a = abs(a); b = abs(b); whil
 const fr = (n, d = 1n) => { if (d === 0n) throw Error('RNX0102 divide by zero'); if (d < 0n) { n = -n; d = -d; } const g = gcd(n, d); return { n: n / g, d: d / g }; };
 const parseNum = t => { const m = /^([+-]?)(\d*)(?:\.(\d*))?$/.exec(String(t).trim()); if (!m || !(m[2] || m[3])) throw Error('not a number: ' + t); const v = BigInt(m[2] + (m[3] || '') || '0'); return fr(m[1] === '-' ? -v : v, 10n ** BigInt((m[3] || '').length)); };
 const add = (a, b) => fr(a.n * b.d + b.n * a.d, a.d * b.d), neg = a => ({ n: -a.n, d: a.d }), mul = (a, b) => fr(a.n * b.n, a.d * b.d), div = (a, b) => fr(a.n * b.d, a.d * b.n), cmp = (a, b) => { const x = a.n * b.d - b.n * a.d; return x < 0n ? -1 : x > 0n ? 1 : 0; };
-function type(t) { const m = /^(packed|zoned|char)\((\d+)(?::(\d+))?\)$/i.exec(String(t).trim()); if (!m) throw Error('type not supported: ' + t); return m[1].toLowerCase() === 'char' ? { char: +m[2] } : { len: +m[2], dec: +(m[3] || 0) }; }
+/* text sorts like on an IBM i (EBCDIC, code page 37): blank, signs, small letters, capitals, digits. A character that is not in the list has no known place */
+const ORDER = new Map([...' .<(+|&!$*);-/,%_>?`:#@\'="abcdefghijklmnopqr~stuvwxyz^[]{ABCDEFGHI}JKLMNOPQR\\STUVWXYZ0123456789'].map((c, i) => [c, i]));
+const place = c => { const i = ORDER.get(c); if (i === undefined) throw Error('the sort order of ' + c + ' on an IBM i is not known here'); return i; };
+const text = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return place(a[i]) < place(b[i]) ? -1 : 1; return 0; };
+/* a date is kept as its text yyyy-mm-dd; programs can read and write records that have one, but not use it */
+function type(t) { if (/^date$/i.test(String(t).trim())) return { char: 10, date: true }; const m = /^(packed|zoned|char)\((\d+)(?::(\d+))?\)$/i.exec(String(t).trim()); if (!m) throw Error('type not supported: ' + t); return m[1].toLowerCase() === 'char' ? { char: +m[2] } : { len: +m[2], dec: +(m[3] || 0) }; }
 /* round or cut to the scale of the field, then apply its size: fixed-format operations drop high digits, EVAL fails */
 function fit(v, t, half, evalOp, name) {
   const s = 10n ** BigInt(t.dec), x = abs(v.n) * s; let q = x / v.d; if (half && (x % v.d) * 2n >= v.d) q += 1n;
@@ -22,7 +27,7 @@ const read = (text, t) => t.char ? String(text).padEnd(t.char).slice(0, t.char) 
 class Machine {
   /* sources: Map name -> source; dds: tables and logical files; tables: Map name -> [{FIELD: text}] */
   constructor(sources, dds, tables, jobDate, reports) { Object.assign(this, { sources, dds, jobDate, reports: reports || new Map(), progs: new Map(), spool: [], steps: 0 }); this.tables = new Map([...tables].map(([n, rows]) => [n, rows.map(r => this.toRow(n, r))])); }
-  def(n) { const b = this.dds.base.get(n) || n, t = this.dds.tables.get(b); if (!t) throw Error('no definition for table ' + n); return { base: b, fields: t.fields, keys: t.keys }; }
+  def(n) { const b = this.dds.base.get(n) || n, t = this.dds.tables.get(b); if (!t) throw Error('no definition for table ' + n); const v = this.dds.views && this.dds.views.get(n); if (v && v.special) throw Error(n + ' selects rows or sorts in a way that is not supported'); return { base: b, fields: t.fields, keys: v ? v.keys : t.keys }; }
   toRow(n, r) { const o = {}; for (const [f, x] of this.def(n).fields) { if (r[f] == null) throw Error(n + ' has no column ' + f); o[f] = read(r[f], type(x.type)); } return o; }
   rows(n) { const d = this.def(n); return this.tables.get(d.base).map(r => Object.fromEntries([...d.fields].map(([f, x]) => [f, show(r[f], type(x.type))]))); }
   call(name, args) {
@@ -39,7 +44,7 @@ class Program {
     else if (f.device === 'PRINTER') { const r = m.reports.get(f.name); if (!r) throw Error('no definition for report ' + f.name); for (const l of r.values()) for (const x of l) this.declare(x.name, x.type); }
     else throw Error(name + ': device ' + f.device + ' is not supported');
   }
-  declare(n, t) { if (!this.t.has(n)) { this.t.set(n, t); this.v.set(n, t.char ? ' '.repeat(t.char) : fr(0n)); } }
+  declare(n, t) { if (!this.t.has(n)) { this.t.set(n, t); this.v.set(n, t.date ? '0001-01-01' : t.char ? ' '.repeat(t.char) : fr(0n)); } }
   fail(s, why) { throw Error(this.name + ' L' + s.line + ' ' + s.op + ': ' + why); }
   run(args) {
     const e = this.P.entry; if (args.length !== e.length) throw Error(this.name + ' expects ' + e.length + ' parameters');
@@ -68,7 +73,7 @@ class Program {
   tokens(e) { const out = []; const re = /\s*(?:('(?:[^']|'')*')|(\d+(?:\.\d*)?|\.\d+)|(\*(?:IN\w\w|ON|OFF|BLANKS?|ZEROS?|DATE)\b)|([A-Za-z#$@][\w#$@]*)|(<>|<=|>=|[-+*\/()=<>]))/gy; let m, at = 0; while (at < e.length && e.slice(at).trim()) { re.lastIndex = at; m = re.exec(e); if (!m) throw Error(this.name + ': cannot read expression ' + e); at = re.lastIndex; out.push(m[1] ? { s: m[1].slice(1, -1).replace(/''/g, "'") } : m[2] ? { n: parseNum(m[2]) } : m[3] ? { w: up(m[3]) } : m[4] ? { w: up(m[4]) } : { o: m[5] }); } return out; }
   value(w) {
     if (/^\*IN\w\w$/.test(w)) return this.v.get(w) || '0'; if (w === '*ON') return '1'; if (w === '*OFF') return '0'; if (/^\*BLANK/.test(w)) return ''; if (/^\*ZERO/.test(w)) return fr(0n); if (w === '*DATE') return fr(BigInt(this.m.jobDate));
-    const c = this.P.vars.get(w); if (c && c.kind === 'constant') return this.expr(c.value); if (!this.v.has(w)) throw Error(this.name + ': unknown field ' + w); return this.v.get(w);
+    if ((this.t.get(w) || {}).date) throw Error(this.name + ': dates are not supported: ' + w); const c = this.P.vars.get(w); if (c && c.kind === 'constant') return this.expr(c.value); if (!this.v.has(w)) throw Error(this.name + ': unknown field ' + w); return this.v.get(w);
   }
   expr(e) {
     const t = this.tokens(e); let i = 0; const op = o => t[i] && t[i].o === o ? (i++, true) : false, word = w => t[i] && t[i].w === w ? (i++, true) : false;
@@ -79,7 +84,7 @@ class Program {
     const not = () => word('NOT') ? !not() : rel(), and = () => { let a = not(); while (word('AND')) { const b = not(); a = a && b; } return a; }, or = () => { let a = and(); while (word('OR')) { const b = and(); a = a || b; } return a; };
     const r = or(); if (i < t.length) throw Error('cannot read all of ' + e); return r;
   }
-  compare(a, b, e) { const s = typeof a === 'string'; if (s !== (typeof b === 'string')) throw Error(this.name + ': compares text with a number in ' + e); if (!s) return cmp(a, b); const n = Math.max(a.length, b.length); a = a.padEnd(n); b = b.padEnd(n); return a < b ? -1 : a > b ? 1 : 0; }
+  compare(a, b, e) { const s = typeof a === 'string'; if (s !== (typeof b === 'string')) throw Error(this.name + ': compares text with a number in ' + e); if (!s) return cmp(a, b); const n = Math.max(a.length, b.length); a = a.padEnd(n); b = b.padEnd(n); return text(a, b); }
   test(c) { const r = this.expr(c); if (typeof r !== 'boolean') throw Error(this.name + ': not a condition: ' + c); return r; }
   num(x) { const r = this.expr(x); if (typeof r !== 'object') throw Error(this.name + ': not a number: ' + x); return r; }
   put(s, n, v, evalOp) { n = up(n); const t = this.t.get(n); if (!t || t.char) this.fail(s, n + ' is not a number field'); this.v.set(n, fit(v, t, /H/.test(s.ext || ''), evalOp, n)); }
@@ -116,8 +121,8 @@ class Program {
       case 'Z-ADD': this.put(s, s.result, this.num(s.f2)); return; case 'Z-SUB': this.put(s, s.result, neg(this.num(s.f2))); return;
       case 'ADD': this.put(s, s.result, add(this.num(f1), this.num(s.f2))); return; case 'SUB': this.put(s, s.result, add(this.num(f1), neg(this.num(s.f2)))); return;
       case 'MULT': this.put(s, s.result, mul(this.num(f1), this.num(s.f2))); return; case 'DIV': this.put(s, s.result, div(this.num(f1), this.num(s.f2))); return;
-      case 'EVAL': { if (s.aop !== '=') this.fail(s, 'only plain assignment is supported'); const n = up(s.target), r = this.expr(s.rhs), t = this.t.get(n); if (/^\*IN/.test(n)) { this.v.set(n, r); if (n === '*INLR') this.lr = r === '1'; } else if (t && t.char) this.v.set(n, r.padEnd(t.char).slice(0, t.char)); else this.put(s, n, r, true); return; }
-      case 'MOVE': { const n = up(s.result), r = this.expr(s.f2), t = this.t.get(n); if (/^\*IN/.test(n)) { this.v.set(n, r); return; } if (!t || !t.char || typeof r !== 'string') this.fail(s, 'only text to text is supported'); if (/^\*BLANK/i.test(s.f2)) this.v.set(n, ' '.repeat(t.char)); else this.v.set(n, r.length >= t.char ? r.slice(-t.char) : this.v.get(n).slice(0, t.char - r.length) + r); return; }
+      case 'EVAL': { if (s.aop !== '=') this.fail(s, 'only plain assignment is supported'); const n = up(s.target), r = this.expr(s.rhs), t = this.t.get(n); if (/^\*IN/.test(n)) { this.v.set(n, r); if (n === '*INLR') this.lr = r === '1'; } else if (t && t.date) this.fail(s, 'dates are not supported: ' + n); else if (t && t.char) this.v.set(n, r.padEnd(t.char).slice(0, t.char)); else this.put(s, n, r, true); return; }
+      case 'MOVE': { const n = up(s.result), r = this.expr(s.f2), t = this.t.get(n); if (/^\*IN/.test(n)) { this.v.set(n, r); return; } if (!t || !t.char || t.date || typeof r !== 'string') this.fail(s, 'only text to text is supported'); if (/^\*BLANK/i.test(s.f2)) this.v.set(n, ' '.repeat(t.char)); else this.v.set(n, r.length >= t.char ? r.slice(-t.char) : this.v.get(n).slice(0, t.char - r.length) + r); return; }
       case 'SETON': case 'SETOFF': for (const c of s.setInds) { this.ind(c, op === 'SETON'); if (c === 'LR') this.lr = op === 'SETON'; } return;
       case 'CALL': { const c = s.calls[0], ns = c.params.map(up), back = this.m.call(c.name, ns.map(n => this.v.get(n))); ns.forEach((n, i) => this.v.set(n, back[i])); return; }
       case 'GOTO': throw { flow: FLOW.GOTO, label: up(s.f2) }; case 'LEAVE': case 'ITER': case 'LEAVESR': throw { flow: FLOW[op] }; case 'RETURN': throw { flow: FLOW.RETURN };
