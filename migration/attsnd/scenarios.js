@@ -1,6 +1,5 @@
 /* What the RPG and Java tab runs for the messages to HR: ATTSND through the RPG source and through the Java.
    expect: lines that both must give; expectRpg and expectJava: lines of one side where an approved change shows. All are worked out by hand from the RPG source.
-   ATSENT is compared as rows and not as a table, because the engine applies approved() to the rows only and ATSENT changes with ATTSND-R11 and R15.
    ATOUT exists only in Java. It is not shown here; the Java tests check it. */
 'use strict';
 const fs = require('fs'), path = require('path'), { parseNum, show } = require('../../tools/analyzer/run.js');
@@ -14,7 +13,7 @@ const KIND = { Process: 'New', Change: 'Change', Cancel: 'Cancel' }, SIGNS = { a
 /* what an XML reader accepts as plain text, and how it reads it */
 const readable = t => !/<|\]\]>|&(?!(amp|lt|gt|quot|apos|#\d+|#x[\da-fA-F]+);)/.test(t), asRead = t => t.replace(/&(?:(\w+)|#(\d+)|#x([\da-fA-F]+));/g, (m, w, d, x) => w ? SIGNS[w] : String.fromCodePoint(d ? +d : parseInt(x, 16)));
 function messageRow(text) { const m = FORM.exec(text); if (!m) return 'MESSAGE|not in the agreed form|' + text; const ok = readable(m[7]); return ['MESSAGE', ok ? KIND[m[1]] : 'unreadable', m[3], m[2], m[4], m[5], m[6], ok ? asRead(m[7]) : m[7]].join('|'); }
-const lines = (queue, sent, report) => [...queue.map(messageRow), ...queue.map(t => 'TEXT|' + t), ...table('ATSENT', sent), ...report];
+const lines = (queue, report) => [...queue.map(messageRow), ...queue.map(t => 'TEXT|' + t), ...report], tables = (days, sent) => [...table('ATDAY', days), ...table('ATSENT', sent)];
 
 /* ---- short ways to write expected lines ---- */
 const RPG = '1231-20-26T20:00:05', JAVA = '2026-12-31T20:00:05', msg = (made, kind, no, type, reason) => ['MESSAGE', kind, no, made, no.slice(0, 7), no.slice(8, 16).replace(/(....)(..)(..)/, '$1-$2-$3'), type, reason].join('|');
@@ -24,27 +23,35 @@ const both = (...list) => ({ expectRpg: list.map(x => msg(RPG, ...x)), expectJav
 const THIRTY = 'A reason of thirty characters.', AMPS = '&'.repeat(30), R = ids => ids.split(' ').map(n => 'ATTSND-R' + n);
 
 module.exports = {
-  title: 'Leave and WFH days to HR', before: sc => table('ATDAY', sc.days),
+  title: 'Leave and WFH days to HR', before: sc => tables(sc.days, sc.sent),
   rpg(engine, sc) {
     const m = engine.machine({ ATDAY: objects(DAY, sc.days), ATSENT: objects(SENT, sc.sent) }, sc.date || DATE); m.jobTime = sc.time || TIME; const [count] = m.call('ATTSND', [parseNum('0')]);
     for (const q of m.queued) if (q.queue !== 'ATHRQ' || q.library !== '*LIBL') throw Error('a message went to ' + q.library + '/' + q.queue);
     /* the wording of ATTSNDC lines 8 and 9 */
-    return { rows: lines(m.queued.map(q => q.text), m.rows('ATSENT').map(r => SENT.map(c => r[c])), [COUNT + five(+show(count, { dec: 0 }))]), tables: table('ATDAY', m.rows('ATDAY').map(r => DAY.map(c => r[c]))) };
+    const rows = (name, cols) => m.rows(name).map(r => cols.map(c => r[c])); return { rows: lines(m.queued.map(q => q.text), [COUNT + five(+show(count, { dec: 0 }))]), tables: tables(rows('ATDAY', DAY), rows('ATSENT', SENT)) };
   },
-  /* the approved changes, from the RPG lines; the input is needed only to put back an ATSENT row that the RPG wrote for a day of another type */
+  /* the approved changes in the messages, from the RPG lines; which days have another type than L or W stands only in the input */
   approved(rows, sc) {
-    const key = r => +r[1] + ' ' + +r[2], of = k => rows.filter(l => l.startsWith(k + '|')), order = d => d.slice(4) + d.slice(0, 4), sent = of('ATSENT').map(l => l.split('|'));
-    /* R11: after an RPG run every row with S is a day that is still there with that type; Java does not send it when the type is not L or W */
-    const odd = sent.filter(r => r[5] === 'S' && !known(r[3])), skip = new Set(odd.map(key)), queue = [], told = new Set();
-    for (const l of of('TEXT')) {
-      const t = l.slice(5), m = FORM.exec(t); if (!m) return ['a message of the RPG is not in the agreed form: ' + t]; const k = +m[4] + ' ' + +m[5].replace(/-/g, ''); if (m[1] !== 'Cancel' && skip.has(k)) continue; told.add(k);
+    const odd = sc.days.filter(r => !known(r[2])).sort((a, b) => a[0] - b[0] || a[1] - b[1]), skip = new Set(odd.map(r => r[0] + ' ' + r[1])), queue = [];
+    for (const l of rows.filter(l => l.startsWith('TEXT|'))) {
+      /* R11: a new or changed day of another type is not sent; the cancellation of a deleted day is */
+      const t = l.slice(5), m = FORM.exec(t); if (!m) return ['a message of the RPG is not in the agreed form: ' + t]; if (m[1] !== 'Cancel' && skip.has(+m[4] + ' ' + +m[5].replace(/-/g, ''))) continue;
       /* R14: month, day, year becomes year, month, day; R17: the three signs, & first */
       const made = m[2].replace(/^(\d\d)(\d\d)-(\d\d)-(\d\d)T/, '$3$4-$1-$2T'), reason = m[7].replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); queue.push(t.replace(m[2], () => made).replace('<Reason>' + m[7] + '</Reason></Attendance></DataArea>', () => '<Reason>' + reason + '</Reason></Attendance></DataArea>'));
     }
-    /* R15: only a row of which a message went out has a new date */
-    const old = new Map(sc.sent.map(r => [r[0] + ' ' + r[1], r])), after = sent.flatMap(r => { const k = key(r), v = r.slice(1); if (skip.has(k)) return old.has(k) ? [old.get(k)] : []; return [told.has(k) ? [...v.slice(0, 6), order(v[6].padStart(8, '0'))] : v]; });
     /* R24: only what was really sent counts, and the days of R11 are named */
-    return lines(queue, after, [COUNT + five(queue.length), ...odd.map(r => NOT_SENT + r[1] + ', date ' + r[2].padStart(8, '0'))]);
+    return lines(queue, [COUNT + five(queue.length), ...odd.map(r => NOT_SENT + r[0] + ', date ' + String(r[1]).padStart(8, '0'))]);
+  },
+  /* the approved changes in ATSENT, from the tables of the RPG; ATDAY stays as it is */
+  approvedTables(all, sc) {
+    const old = new Map(table('ATSENT', sc.sent).map(l => [l.split('|').slice(1, 3).join(' '), l]));
+    return all.flatMap(l => {
+      const [name, e, d, type, reason, status, count, last] = l.split('|'); if (name !== 'ATSENT') return [l]; const was = old.get(e + ' ' + d);
+      /* R11: after an RPG run a row with S is a day that is still there. With another type Java does not send it, so its row is as before, or there is none */
+      if (status === 'S' && !known(type)) return was ? [was] : [];
+      /* R14 and R15: every message raises the number, so a row with the same number had no message and keeps its date; the others get year, month, day */
+      if (was && was.split('|')[6] === count) return [l]; const v = last.padStart(8, '0'); return [[name, e, d, type, reason, status, count, v.slice(4) + v.slice(0, 4)].join('|')];
+    });
   },
   javaInput(sc, d) {
     const csv = (name, cols, rows) => fs.writeFileSync(path.join(d, name + '.csv'), [cols, ...rows].map(r => r.join(',')).join('\n') + '\n'); csv('ATDAY', DAY, sc.days); csv('ATSENT', SENT, sc.sent);
@@ -52,7 +59,7 @@ module.exports = {
   },
   javaOutput(sc, d, out) {
     const read = f => fs.existsSync(path.join(d, f)) ? fs.readFileSync(path.join(d, f), 'utf8').split('\n').slice(0, -1) : [], csv = f => read(f).slice(1).map(l => l.split(','));
-    return { rows: lines(read('QUEUE.txt'), csv('ATSENT.csv'), out.split('\n').filter(Boolean).map(l => 'REPORT|' + l)), tables: table('ATDAY', csv('ATDAY.csv')) };
+    return { rows: lines(read('QUEUE.txt'), out.split('\n').filter(Boolean).map(l => 'REPORT|' + l)), tables: tables(csv('ATDAY.csv'), csv('ATSENT.csv')) };
   },
   describe(sc) {
     const day = r => r[0] + ' on ' + r[1] + ': type ' + (r[2] || 'blank') + ', reason ' + (r[3] ? '"' + r[3] + '"' : 'empty'), list = (rows, f) => rows.slice(0, 8).map(f).join(' / ') + (rows.length > 8 ? ' / and ' + (rows.length - 8) + ' more' : '');
@@ -95,7 +102,7 @@ module.exports = {
     'ATTSND-R21': 'The emulator cannot stop halfway, and ATOUT exists only in Java. The Java tests stop a run at every point and check what HR has after the next one.', 'ATTSND-R22': 'The emulator has no table or queue errors. The Java tests check that an error ends the run and that the next run sends the rest.',
     'ATTSND-R23': 'The emulator runs one program at a time. The Java tests start a second run while one is active.', 'ATTSND-R25': 'The emulator starts with the tables as they are after a run. Two runs in a row are checked by the Java tests.'
   },
-  titles: { MESSAGE: 'Messages to HR', TEXT: 'The complete text of each message', ATSENT: 'Table ATSENT after the run', REPORT: 'Message of the job', ATDAY: 'Table ATDAY' },
+  titles: { MESSAGE: 'Messages to HR', TEXT: 'The complete text of each message', ATSENT: 'Table ATSENT', REPORT: 'Message of the job', ATDAY: 'Table ATDAY' },
   columns: { MESSAGE: 'kind, number, made, employee, day, type, reason', TEXT: 'text', ATSENT: 'employee, date, type, reason, status, messages, last sent', REPORT: 'text', ATDAY: 'employee, date, type, reason' },
   /* Each run decides whether it has unknown types and whether it has signs, so there are runs with both, one and none. One run in eight has no difference at all */
   random({ rnd, int, pick }) {
