@@ -1,0 +1,16 @@
+[
+{"rule": "VNDLST-R01", "java": ["VendorSelection#ofCode", "VendorSelection#includes", "Vendor#isActive"], "tests": []},
+{"rule": "VNDLST-R02", "java": ["VendorSelection#includes", "VendorListingService#list"], "tests": []},
+{"rule": "VNDLST-R03", "java": ["VendorListingService#list", "JdbcVendorRepository#forEach", "InMemoryVendorRepository#forEach"], "tests": []},
+{"rule": "VNDLST-R04", "java": ["VendorListingPrinter#vendorLine", "EditCodes#z", "EditCodes#j"], "tests": []},
+{"rule": "VNDLST-R05", "java": ["VendorListingService#list"], "tests": []},
+{"rule": "VNDLST-R06", "java": ["VendorListingService#addLosingHighDigits", "VendorListingPrinter#vendorLine", "EditCodes#j"], "tests": []},
+{"rule": "VNDLST-R07", "java": ["VendorListingService#addLosingHighDigits"], "tests": []},
+{"rule": "VNDLST-R08", "java": ["VendorListingPrinter#print", "VendorListingPrinter#totalLine", "EditCodes#j"], "tests": []},
+{"rule": "VNDLST-R09", "java": ["VendorListingPrinter#printHeadings", "DateOrder#format", "EditCodes#y"], "tests": []},
+{"rule": "VNDLST-R10", "java": ["VendorListingPrinter#print"], "tests": []},
+{"rule": "VNDLST-R11", "java": ["VendorListingPrinter#print", "Paper#moveDown"], "tests": []},
+{"rule": "VNDLST-R12", "java": ["VendorListingService#list", "VendorListingPrinter#print"], "tests": []},
+{"rule": "VNDLST-R13", "java": ["VendorListingService#list"], "tests": []},
+{"rule": "VNDLST-R14", "java": ["VendorSelection#includes", "CliOptions#parse"], "tests": []}
+]
