@@ -30,7 +30,7 @@ Only that flow is migrated. When its rules are ready, the **Rules** tab of the s
 | `node tools/analyzer/cli.js flows check <flow>` | Fails if the flow is not approved or if anything outside it was changed |
 | `node tools/analyzer/cli.js flows stop <flow> --by <name> --words <message>` | Ends an approved flow, so that you can approve another |
 
-Each flow describes its tests in `migration/<flow>/scenarios.js`: `scenarios` (data, the rules they test, and lines worked out from the RPG that both must give), `random`, `notCompared` (the reason for each rule that cannot be compared), and `rpg`, `javaInput`, `javaOutput` and `before`, which run both sides and turn their output into the same kind of lines.
+Each flow describes its tests in `migration/<flow>/scenarios.js`: `scenarios` (data, the rules they test, and lines worked out from the RPG that both must give), `random`, `notCompared` (the reason for each rule that cannot be compared), for an approved change `approved` (works out from the RPG output what Java must give instead; `approvedTables` does the same for the tables) with `changed: true`, `expectRpg` and `expectJava` on the tests that show it, and `rpg`, `javaInput`, `javaOutput` and `before`, which run both sides and turn their output into the same kind of lines.
 
 The flows come from reading the source. How often each one is really used is only known on the IBM i, so take that into account when you approve.
 
