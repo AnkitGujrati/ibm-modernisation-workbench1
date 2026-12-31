@@ -10,6 +10,17 @@
    "on": "2026-12-31",
    "words": "approve vndlst. I approve this flow. Migrate only this flow.",
    "from": "736cf545b5b6118dae0e19264d9ce73ab391642c"
+  },
+  {
+   "flow": "custlst",
+   "title": "Customer listing with region subtotals",
+   "programs": [
+    "CUSTLST"
+   ],
+   "by": "AnkitGujrati",
+   "on": "2026-12-31",
+   "words": "custlist (in answer to: when you are ready, send the custlst line /migrate-set approve custlst)",
+   "from": "a4824fc401bbe6ded147ff9cb8f8108e83636f77"
   }
  ]
 }
