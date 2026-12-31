@@ -1,0 +1,8 @@
+{
+ "rules": {
+  "by": "AnkitGujrati",
+  "on": "2026-12-31",
+  "words": "I approve the 18 rules. My decisions: CUSTLST-R01 keep; CUSTLST-R08 change: Outcome (b): customers without a region get a total line of their own, No region, and the final total is always right, also when no customer has a region. CUSTLST-R05, R06, R07 and R09 follow this; CUSTLST-R12 keep. Keep all other rules as they are.",
+  "meaning": "One change, R08. R05, R06 and R09 are recorded as changed because the person wrote that they follow R08; the calculation of R07 stays the same."
+ }
+}

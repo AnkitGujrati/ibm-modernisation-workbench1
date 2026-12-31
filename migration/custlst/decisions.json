@@ -1,0 +1,62 @@
+{
+ "CUSTLST-R01": {
+  "decision": "keep",
+  "note": "Same as the RPG: every customer is listed and counted, whatever the status."
+ },
+ "CUSTLST-R02": {
+  "decision": "keep"
+ },
+ "CUSTLST-R03": {
+  "decision": "keep"
+ },
+ "CUSTLST-R04": {
+  "decision": "keep"
+ },
+ "CUSTLST-R05": {
+  "decision": "change",
+  "note": "Follows CUSTLST-R08: the 'No region' total is also printed when the region changes from blank to the first region. Everything else stays the same."
+ },
+ "CUSTLST-R06": {
+  "decision": "change",
+  "note": "Follows CUSTLST-R08: the total of the last region is also printed when no customer has a region. Everything else stays the same."
+ },
+ "CUSTLST-R07": {
+  "decision": "keep"
+ },
+ "CUSTLST-R08": {
+  "decision": "change",
+  "note": "Outcome (b): customers without a region get a total line of their own, 'No region', and the final total is always right, also when no customer has a region. CUSTLST-R05, R06, R07 and R09 follow this."
+ },
+ "CUSTLST-R09": {
+  "decision": "change",
+  "note": "Follows CUSTLST-R08: when no customer has a region, a 'No region' total is printed and the final total is the sum of all customers, not .00."
+ },
+ "CUSTLST-R10": {
+  "decision": "keep"
+ },
+ "CUSTLST-R11": {
+  "decision": "keep"
+ },
+ "CUSTLST-R12": {
+  "decision": "keep",
+  "note": "Same as the RPG, as for the vendor listing."
+ },
+ "CUSTLST-R13": {
+  "decision": "keep"
+ },
+ "CUSTLST-R14": {
+  "decision": "keep"
+ },
+ "CUSTLST-R15": {
+  "decision": "keep"
+ },
+ "CUSTLST-R16": {
+  "decision": "keep"
+ },
+ "CUSTLST-R17": {
+  "decision": "keep"
+ },
+ "CUSTLST-R18": {
+  "decision": "keep"
+ }
+}
