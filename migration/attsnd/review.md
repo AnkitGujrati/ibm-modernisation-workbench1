@@ -1,6 +1,6 @@
 # Leave and WFH days to HR: final review
 
-Verdict: **ACCEPT**, by the equivalence-reviewer agent, on 2026-12-31, on condition that the database tests (22 now) pass on GitHub. **Accepted is not the same as ready to go live:** see below.
+Verdict: **ACCEPT**, by the equivalence-reviewer agent, on 2026-12-31, on condition that the database tests pass on GitHub. They did, with H2, a test database (run 53008239000, all 112 tests). **Accepted is not the same as ready to go live:** see below.
 
 | # | Severity | Finding | State |
 | --- | --- | --- | --- |

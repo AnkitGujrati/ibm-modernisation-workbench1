@@ -5,5 +5,12 @@
   "words": "Yes",
   "asked": "Do you approve the 26 rules with my 5 suggestions?",
   "meaning": "All 26 rules approved with the five suggestions of suggestions.json: R11, R14, R17 and R21 changed, R26 kept. R15, R23 and R24 are recorded as changed because their text or that of the changed rules says that they follow; the person was not asked about them separately."
+ },
+ "result": {
+  "by": "AnkitGujrati",
+  "on": "2026-12-31",
+  "words": "Yes",
+  "asked": "Do you want me to push the branch migrate-attsnd to your GitHub repository ibm-modernisation-workbench1 and, if all tests pass there, mark this flow as accepted by you?",
+  "meaning": "Result accepted, on the condition that all tests pass on GitHub. They did: run 53008239000, 112 of 112. This is not a decision to go live: the list 'Before this goes live' in review.md is still open."
  }
 }
