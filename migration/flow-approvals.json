@@ -21,6 +21,17 @@
    "on": "2026-12-31",
    "words": "custlist (in answer to: when you are ready, send the custlst line /migrate-set approve custlst)",
    "from": "a4824fc401bbe6ded147ff9cb8f8108e83636f77"
+  },
+  {
+   "flow": "attsnd",
+   "title": "Send new, changed and deleted leave and WFH days to the HR system",
+   "programs": [
+    "ATTSND"
+   ],
+   "by": "AnkitGujrati",
+   "on": "2026-12-31",
+   "words": "Yes (in answer to: Do you approve the flow attsnd?)",
+   "from": "9c26a846e7318b38d851474ec86fad8d15bcc493"
   }
  ]
 }
