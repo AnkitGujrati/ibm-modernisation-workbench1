@@ -41,12 +41,23 @@ function load() {
 const sets = () => { const p = path.join(ROOT, 'migration/sets.json'); if (!fs.existsSync(p)) die('migration/sets.json is missing'); return JSON.parse(fs.readFileSync(p, 'utf8')); };
 function getSet(R, name) {
   const S = sets(), key = Object.keys(S.sets).find(k => k.toLowerCase() === String(name || '').toLowerCase());
-  if (!key) die('unknown set "' + name + '". Known: ' + Object.keys(S.sets).join(', '));
-  const own = S.sets[key].programs.map(up), helpers = new Set(), other = new Set();
+  if (!key) return getFlow(R, S, name);
+  const F = require('../flows/flows.js'), clash = F.readOrder().filter(o => o.programs.some(p => S.sets[key].programs.includes(p)));
+  if (clash.length && !fs.existsSync(path.join(ROOT, 'migration', key, 'scope.md'))) die('part of the set "' + key + '" is migrated as a flow (' + clash.map(o => o.flow).join(', ') + '). Use the flows: node tools/analyzer/cli.js flows');
+  return shape(R, S, key, S.sets[key].title, S.sets[key].programs.map(up));
+}
+/* a flow that the person put in the order works like a set, with the programs that were fixed when it was chosen */
+function getFlow(R, S, name) {
+  const F = require('../flows/flows.js'), id = String(name || '').toLowerCase(), o = F.readOrder().find(x => x.flow === id); if (o) return shape(R, S, o.flow, o.title, o.programs.map(up));
+  if (F.build(R).flows.some(f => f.id === id)) die('flow "' + id + '" is not in the order yet. The person chooses it first: node tools/analyzer/cli.js flows page');
+  die('unknown set or flow "' + name + '". Sets: ' + Object.keys(S.sets).join(', ') + '. Flows: node tools/analyzer/cli.js flows');
+}
+function shape(R, S, key, title, own) {
+  const helpers = new Set(), other = new Set();
   for (const n of own) if (!R.A.progs.has(n)) die(n + ' is in the set but has no source');
   const q = own.slice(); while (q.length) for (const c of R.A.progs.get(q.shift()).callees) if (!own.includes(c) && !helpers.has(c) && !other.has(c)) { if (S.shared.includes(c)) { helpers.add(c); q.push(c); } else other.add(c); }
   const all = [...helpers, ...own], order = all.slice().sort((a, b) => R.A.progs.get(a).level - R.A.progs.get(b).level || a.localeCompare(b));
-  return { key, title: S.sets[key].title, own, helpers: [...helpers], other: [...other], all, order, dir: path.join(ROOT, 'migration', key) };
+  return { key, title, own, helpers: [...helpers], other: [...other], all, order, dir: path.join(ROOT, 'migration', key) };
 }
 /* every decision and calculation line that the source contains: the checklist a rule catalogue must cover */
 function mechanical(P) {
@@ -67,7 +78,10 @@ const cmds = {
   where                         show which programs are being used
   inventory                     programs, definitions, starters and gaps
   sets                          the functional sets and their programs
-  set <set>                     programs, helpers, build order, shared tables and links of a set
+  flows                         every start-to-end flow found in the source, smallest and safest first
+  flows page [area]             writes migration/flows.html, the dashboard on which a person chooses
+  flows order <flow> <flow>...  saves the order that the person chose
+  set <set or flow>             programs, helpers, build order, shared tables and links of a set
   program <PGM>                 facts about one program
   checklist <PGM>...            every decision and calculation line, with line numbers
   context <PGM> [--routine R] [--task explain|rules|java|tests] [--source]   smallest useful context
@@ -98,6 +112,15 @@ const cmds = {
     o.files = Object.fromEntries(files); console.log(JSON.stringify(o, null, 1));
   },
   sets() { const S = sets(); for (const k in S.sets) console.log(k.padEnd(12) + S.sets[k].programs.length + '  ' + S.sets[k].programs.join(' ')); console.log('shared      ' + S.shared.length + '  ' + S.shared.join(' ')); },
+  flows(what, ...ids) {
+    const F = require('../flows/flows.js'), R = load(); let M;
+    if (what === 'order') { ids = ids.join(' ').split(/[\s,]+/).filter(Boolean); if (!ids.length) die('name the flows in the order that the person chose'); try { F.saveOrder(R, ids).forEach((o, i) => console.log((i + 1) + '. ' + o.flow.padEnd(10) + o.title + '  [' + o.programs.join(' ') + ']')); } catch (e) { die(e.message); } return; }
+    M = F.build(R);
+    if (what === 'page') { const f = path.join(ROOT, 'migration/flows.html'); fs.writeFileSync(f, require('../flows/page.js').page(M, ids[0] || '')); console.log('written: migration/flows.html (' + M.flows.length + ' flows, ' + M.flows.filter(x => x.state === 'done').length + ' done)'); return; }
+    if (what) die('use: flows, flows page [area], or flows order <flow>...');
+    for (const f of M.flows) console.log((f.suggested ? String(f.suggested).padStart(2) : ' -') + ' ' + f.id.padEnd(9) + f.state.padEnd(8) + f.size.padEnd(7) + f.title + '\n             starts: ' + f.starts.map(s => s.text).join('; ') + '\n             ' + f.programs.join(' ') + (f.writes.length ? '   changes ' + f.writes.join(', ') : '   only reads'));
+    if (M.order.length) console.log('Chosen order: ' + M.order.join(', '));
+  },
   set(name) {
     const R = load(), s = getSet(R, name), tables = {};
     for (const n of s.all) { const x = R.A.progs.get(n); for (const t of new Set([...x.r, ...x.w])) { const T = R.A.tables.get(t); tables[t] = { readBy: T.readers.filter(q => s.all.includes(q)), writtenBy: T.writers.filter(q => s.all.includes(q)), alsoWrittenOutside: T.writers.filter(q => !s.all.includes(q)), alsoReadOutside: T.readers.filter(q => !s.all.includes(q)), triggers: T.triggers.map(q => q.name) }; } }

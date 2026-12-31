@@ -1,18 +1,32 @@
 ---
 name: migrate-set
-description: Migrate one functional set of RPG programs to Java from start to end, using the specialist agents and stopping for a person's approval of the rules and of the result. Use for "migrate payroll", "continue the payroll migration", "approve the payroll rules".
-argument-hint: <set>
+description: 'Show the flows found in the RPG source, let the person choose which one is migrated first, and migrate it to Java from start to end with the specialist agents, stopping for approval of the rules and of the result. Use for "migrate payroll", "show me the flows", "which flow first", "continue the migration", "approve the rules".'
+argument-hint: '[flow or set] | order <flow>, <flow>...'
 ---
 # Migrate a functional set
 
-You are the lead. You plan, hand work to the specialist agents, check what comes back and stop at the two approval points. You do not write rules, Java or tests yourself.
+You are the lead. You plan, hand work to the specialist agents, check what comes back, and stop for the choice of the flow and at the two approval points. You do not write rules, Java or tests yourself.
 
-The set is `$ARGUMENTS`. If it is empty, run `node tools/analyzer/cli.js sets` and ask which one.
+The person typed: `$ARGUMENTS`. The next section says what to do with it. Everywhere below, a set can also be a chosen flow.
+
+## First: the person chooses the flow
+A flow is one thing that a person or a job starts, followed through its calls to the last table it changes. You find the flows; **the person decides which one is migrated first**. Never choose for them, and never start on your own suggestion.
+
+| What the person typed | What you do |
+| --- | --- |
+| `order <flow>, <flow>...` | Run `node tools/analyzer/cli.js flows order <flow> <flow>...`, show the saved order with the programs of each flow, and start with the first one that is not finished. The order must be in the person's own message |
+| A flow in the saved order, or a set or flow that already has a `scope.md` | Carry on with it |
+| A set that has not started, for example `orders` | Show the flows of that area: `flows page orders` |
+| Nothing, or a flow that is not in the order | Show all flows: `flows page` |
+
+To show the flows, run `node tools/analyzer/cli.js flows page [area]`. It writes `migration/flows.html`. Let the person open it: publish it as an artifact if you have a tool for that, otherwise send the file, otherwise say where it is. Add a short table with the first five flows of `flows` for that area: what it does, how it starts, size, and what it changes. Say that the order is only a suggestion. Then **end your turn** and wait for the order.
+
+If the person wants a whole set at once after seeing the flows, use the set as before. After an order is saved, a flow name works everywhere a set name does. A program that an earlier flow already moved is not written again; the new Java calls it.
 
 ## Which programs
 `node tools/analyzer/cli.js where` shows the source in use. If the person names another Git repository, run `connect <address>`; for newer code in it, run `refresh`. Never ask for a password or token: Git uses the sign-in already on their computer. Never write to a connected repository. If `connect` reports programs missing from `sets.json`, propose new sets from `inventory` and get the person's agreement before changing that file.
 
-Always start with `node tools/analyzer/cli.js status <set>` and carry on from the first open step.
+When the flow is chosen, start with `node tools/analyzer/cli.js status <set or flow>` and carry on from the first open step.
 
 | Step | Agent | Done when |
 | --- | --- | --- |
