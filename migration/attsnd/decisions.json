@@ -1,0 +1,88 @@
+{
+ "ATTSND-R01": {
+  "decision": "keep"
+ },
+ "ATTSND-R02": {
+  "decision": "keep"
+ },
+ "ATTSND-R03": {
+  "decision": "keep"
+ },
+ "ATTSND-R04": {
+  "decision": "keep"
+ },
+ "ATTSND-R05": {
+  "decision": "keep"
+ },
+ "ATTSND-R06": {
+  "decision": "keep"
+ },
+ "ATTSND-R07": {
+  "decision": "keep"
+ },
+ "ATTSND-R08": {
+  "decision": "keep"
+ },
+ "ATTSND-R09": {
+  "decision": "keep"
+ },
+ "ATTSND-R10": {
+  "decision": "keep"
+ },
+ "ATTSND-R11": {
+  "decision": "change",
+  "note": "Outcome (b): a day with another type than L or W is not sent. The message of the job names the employee and the date."
+ },
+ "ATTSND-R12": {
+  "decision": "keep"
+ },
+ "ATTSND-R13": {
+  "decision": "keep"
+ },
+ "ATTSND-R14": {
+  "decision": "change",
+  "note": "Outcome (b): the message has the real date, for example 2026-12-31."
+ },
+ "ATTSND-R15": {
+  "decision": "change",
+  "note": "Follows ATTSND-R14 and R21: ASLAST is written as yyyymmdd (existing rows keep their number), and the row is saved together with the message, before the message is sent. Everything else stays the same."
+ },
+ "ATTSND-R16": {
+  "decision": "keep"
+ },
+ "ATTSND-R17": {
+  "decision": "change",
+  "note": "Outcome (b): signs such as & and < are written the way XML requires, so that HR can read the message."
+ },
+ "ATTSND-R18": {
+  "decision": "keep"
+ },
+ "ATTSND-R19": {
+  "decision": "keep"
+ },
+ "ATTSND-R20": {
+  "decision": "keep"
+ },
+ "ATTSND-R21": {
+  "decision": "change",
+  "note": "Outcome (b): the application notes the message first, in an extra table, and then sends it. Only one run at a time."
+ },
+ "ATTSND-R22": {
+  "decision": "keep"
+ },
+ "ATTSND-R23": {
+  "decision": "change",
+  "note": "Follows ATTSND-R21: Java refuses a second run while one is active. The second run ends without sending."
+ },
+ "ATTSND-R24": {
+  "decision": "change",
+  "note": "Follows ATTSND-R11 and R21: next to the number of messages, the job message names the employee and date of each day that was not sent because of its type. A message left by a broken run counts in the run that sends it."
+ },
+ "ATTSND-R25": {
+  "decision": "keep"
+ },
+ "ATTSND-R26": {
+  "decision": "keep",
+  "note": "Outcome (a): the reason is sent as it is now. Ask HR whether they need it before this goes live."
+ }
+}
