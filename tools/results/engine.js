@@ -39,17 +39,28 @@ class Engine {
     for (let i = 0, j = 0; i < A.length || j < B.length;) if (i < A.length && j < B.length && A[i] === B[j]) out.push([A[i++], B[j++], true]); else if (j >= B.length || i < A.length && L[i + 1][j] >= L[i][j + 1]) out.push([A[i++], null, false]); else out.push([null, B[j++], false]);
     return out.concat(tail);
   }
+  /* for the page: differing lines that belong together stand on one row; the more columns are equal, the better they fit */
+  pair(list) {
+    const fit = (x, y) => { const a = x.split('|'), b = y.split('|'); if (a[0] !== b[0]) return 0; let n = 1; for (let i = 1; i < a.length; i++) if (a[i] === b[i]) n += 2; return n; }, out = [];
+    for (let i = 0; i < list.length;) {
+      if (list[i][2]) { out.push(list[i++]); continue; } const A = [], B = []; while (i < list.length && !list[i][2]) { if (list[i][0] != null) A.push(list[i][0]); if (list[i][1] != null) B.push(list[i][1]); i++; }
+      if (A.length * B.length > 40000) { for (const x of A) out.push([x, null, false]); for (const y of B) out.push([null, y, false]); continue; }
+      const F = A.map(x => B.map(y => fit(x, y))), L = Array.from({ length: A.length + 1 }, () => new Int32Array(B.length + 1)); for (let a = A.length - 1; a >= 0; a--) for (let b = B.length - 1; b >= 0; b--) L[a][b] = Math.max(L[a + 1][b], L[a][b + 1], F[a][b] ? L[a + 1][b + 1] + F[a][b] : 0);
+      for (let a = 0, b = 0; a < A.length || b < B.length;) if (a < A.length && b < B.length && F[a][b] && L[a][b] === L[a + 1][b + 1] + F[a][b]) out.push([A[a++], B[b++], false]); else if (b >= B.length || a < A.length && L[a + 1][b] >= L[a][b + 1]) out.push([A[a++], null, false]); else out.push([null, B[b++], false]);
+    }
+    return out;
+  }
   async run(sc) {
     const r = this.rpg(sc), j = await this.java(sc), lines = this.align(r.rows, j.rows), tables = this.align(r.tables, j.tables), bad = [...lines, ...tables].filter(x => !x[2]).length;
     /* an approved change: scenarios.js works out from the RPG output what Java must give instead; Java must give exactly that */
-    const want = !r.error && !j.error && this.mod.approved ? this.mod.approved(r.rows, sc) : null, right = want ? this.align(want, j.rows).every(x => x[2]) && tables.every(x => x[2]) : !bad;
+    const want = !r.error && !j.error && this.mod.approved ? this.mod.approved(r.rows, sc) : null, wantTables = want && this.mod.approvedTables ? this.mod.approvedTables(r.tables, sc) : r.tables, right = want ? this.align(want, j.rows).every(x => x[2]) && this.align(wantTables, j.tables).every(x => x[2]) : !bad;
     const lack = (o, n, own) => [...(sc.expect || []), ...(own || [])].filter(w => ![...o.rows, ...o.tables].includes(w)).map(x => n + ' does not give: ' + x), missing = [...lack(r, 'RPG', sc.expectRpg), ...lack(j, 'Java', sc.expectJava)], clean = !r.error && !j.error && !missing.length;
     /* a planned test says itself whether it shows an approved change; a random test may or may not */
     const verdict = !clean || !right ? 'different' : !bad ? sc.changed ? 'different' : 'same' : sc.changed || !sc.rules.length ? 'changed' : 'different', same = verdict !== 'different';
     const cut = l => { if (l.length <= 40) return { lines: l, hidden: 0 }; const q = l.filter((x, i) => !x[2] || i < 6 || i >= l.length - 6).slice(0, 80); return { lines: q, hidden: l.length - q.length }; };
     /* of the tables only the rows that the run added or changed, and every difference */
-    const old = new Set(this.mod.before(sc)), moved = tables.filter(x => !x[2] || !old.has(x[0]));
-    return { id: sc.id, rules: sc.rules, title: sc.title, input: this.mod.describe(sc), verdict, note: same ? '' : clean && !bad ? 'Both give the same result, but the approved change should show here' : missing.length ? missing.slice(0, 5).join('; ') : r.error || j.error ? 'RPG: ' + (r.error || 'ended normally') + ' / Java: ' + (j.error || 'ended normally') : bad + ' line(s) differ', output: cut(lines), tables: Object.assign(cut(moved), { unchanged: tables.length - moved.length }), compared: lines.length + tables.length, page: sc.page && j.page || '' };
+    const old = new Set(this.mod.before(sc)), moved = this.pair(tables).filter(x => !x[2] || !old.has(x[0]));
+    return { id: sc.id, rules: sc.rules, title: sc.title, input: this.mod.describe(sc), verdict, note: same ? '' : clean && !bad ? 'Both give the same result, but the approved change should show here' : missing.length ? missing.slice(0, 5).join('; ') : r.error || j.error ? 'RPG: ' + (r.error || 'ended normally') + ' / Java: ' + (j.error || 'ended normally') : bad + ' line(s) differ', output: cut(this.pair(lines)), tables: Object.assign(cut(moved), { unchanged: tables.length - moved.length }), compared: lines.length + tables.length, page: sc.page && j.page || '' };
   }
   async runAll(list) { const out = Array(list.length); let i = 0; const n = Math.max(1, Math.min(4, os.cpus().length - 1)); await Promise.all(Array.from({ length: n }, async () => { while (i < list.length) { const k = i++; out[k] = await this.run(list[k]); } })); return out; }
   async random(runs, seed) {
