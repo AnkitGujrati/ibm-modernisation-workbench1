@@ -74,7 +74,8 @@ class Program {
   /* ---- expressions ---- */
   tokens(e) { const out = []; const re = /\s*(?:('(?:[^']|'')*')|(\d+(?:\.\d*)?|\.\d+)|(\*(?:IN\w\w|ON|OFF|BLANKS?|ZEROS?|DATE)\b)|([A-Za-z#$@][\w#$@]*)|(<>|<=|>=|[-+*\/()=<>:])|(%[A-Za-z]+))/gy; let m, at = 0; while (at < e.length && e.slice(at).trim()) { re.lastIndex = at; m = re.exec(e); if (!m) throw Error(this.name + ': cannot read expression ' + e); at = re.lastIndex; out.push(m[1] ? { s: m[1].slice(1, -1).replace(/''/g, "'") } : m[2] ? { n: parseNum(m[2]) } : m[3] ? { w: up(m[3]) } : m[4] ? { w: up(m[4]) } : m[6] ? { f: up(m[6]) } : { o: m[5] }); } return out; }
   value(w) {
-    if (/^\*IN\w\w$/.test(w)) return this.v.get(w) || '0'; if (w === '*ON') return '1'; if (w === '*OFF') return '0'; if (/^\*BLANK/.test(w)) return ''; if (/^\*ZERO/.test(w)) return fr(0n); if (w === '*DATE') return fr(BigInt(this.m.jobDate));
+    if (/^\*IN\w\w$/.test(w)) return this.v.get(w) || '0'; if (w === '*ON') return '1'; if (w === '*OFF') return '0'; if (/^\*BLANK/.test(w)) return ''; if (/^\*ZERO/.test(w)) return fr(0n); if (w === '*DATE') { /* the order of the digits comes from DATEDIT on the control specification; without it RPG takes month, day, year */
+      const d = String(this.m.jobDate), f = (/^.{5}H.*\bDATEDIT\(\s*\*(MDY|DMY|YMD)/im.exec(this.m.sources.get(this.name)) || /^\s*ctl-opt[^;]*\bDATEDIT\(\s*\*(MDY|DMY|YMD)/im.exec(this.m.sources.get(this.name)) || [])[1] || 'MDY'; return fr(BigInt(/YMD/i.test(f) ? d : /DMY/i.test(f) ? d.slice(6) + d.slice(4, 6) + d.slice(0, 4) : d.slice(4) + d.slice(0, 4))); }
     if ((this.t.get(w) || {}).date) throw Error(this.name + ': dates are not supported: ' + w); const c = this.P.vars.get(w); if (c && c.kind === 'constant') return this.expr(c.value); if (!this.v.has(w)) throw Error(this.name + ': unknown field ' + w); return this.v.get(w);
   }
   expr(e) {
