@@ -9,23 +9,27 @@ claude
 
 The lead works through eight steps and stops twice for you: once to approve the business rules, once to approve the result. Start the same command again to carry on; it continues from the first open step.
 
-## You choose what goes first
+## You approve what is migrated
 
-`/migrate-set` without a name, or with a set that has not started, does not start a migration. It shows the flows found in the RPG source and waits. A flow is one thing that a person or a job starts, for example menu option 5, followed through its calls to the last table it changes.
+`/migrate-set` never starts a migration by itself. It shows the flows found in the RPG source and waits. A flow is one thing that a person or a job starts, for example menu option 5, followed through its calls to the last table it changes.
 
-Open `migration/flows.html`, add flows to your order, and copy the text into Claude Code:
+Open `migration/flows.html`, press "Approve this flow", and paste the text into Claude Code:
 
 ```
-/migrate-set order vndlst, polate
+/migrate-set approve vndlst
 ```
+
+Only that flow is migrated. It stops again for your approval of the rules and of the result, and then waits until you approve the next flow.
 
 | Command | What it does |
 | --- | --- |
 | `node tools/analyzer/cli.js flows` | Lists the flows, smallest and safest first |
 | `node tools/analyzer/cli.js flows page [area]` | Writes the dashboard `migration/flows.html` |
-| `node tools/analyzer/cli.js flows order <flow>...` | Saves your order in `migration/flow-order.json` |
+| `node tools/analyzer/cli.js flows approve <flow> --by <name> --words <message>` | Records your approval in `migration/flow-approvals.json` |
+| `node tools/analyzer/cli.js flows check <flow>` | Fails if the flow is not approved or if anything outside it was changed |
+| `node tools/analyzer/cli.js flows stop <flow> --by <name> --words <message>` | Ends an approved flow, so that you can approve another |
 
-The flows come from reading the source. How often each one is really used is only known on the IBM i, so take that into account when you choose.
+The flows come from reading the source. How often each one is really used is only known on the IBM i, so take that into account when you approve.
 
 ## Where the programs come from
 

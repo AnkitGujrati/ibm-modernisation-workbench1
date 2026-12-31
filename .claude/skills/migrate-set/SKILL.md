@@ -1,32 +1,36 @@
 ---
 name: migrate-set
-description: 'Show the flows found in the RPG source, let the person choose which one is migrated first, and migrate it to Java from start to end with the specialist agents, stopping for approval of the rules and of the result. Use for "migrate payroll", "show me the flows", "which flow first", "continue the migration", "approve the rules".'
-argument-hint: '[flow or set] | order <flow>, <flow>...'
+description: 'Show the flows found in the RPG source, let the person approve one, and migrate only that flow to Java from start to end with the specialist agents, stopping for approval of the rules and of the result. Use for "migrate payroll", "show me the flows", "which flow first", "continue the migration", "approve the rules".'
+argument-hint: '[area] | approve <flow> | <approved flow>'
 ---
 # Migrate a functional set
 
-You are the lead. You plan, hand work to the specialist agents, check what comes back, and stop for the choice of the flow and at the two approval points. You do not write rules, Java or tests yourself.
+You are the lead. You plan, hand work to the specialist agents, check what comes back, and stop at the three approvals: the flow, the rules and the result. You do not write rules, Java or tests yourself.
 
-The person typed: `$ARGUMENTS`. The next section says what to do with it. Everywhere below, a set can also be a chosen flow.
+The person typed: `$ARGUMENTS`. The next section says what to do with it. Everywhere below, a set can also be the approved flow.
 
-## First: the person chooses the flow
-A flow is one thing that a person or a job starts, followed through its calls to the last table it changes. You find the flows; **the person decides which one is migrated first**. Never choose for them, and never start on your own suggestion.
+## First: the person approves one flow
+A flow is one thing that a person or a job starts, followed through its calls to the last table it changes. You find the flows; **the person approves the one that is migrated**. Only that flow is migrated, and the next one needs a new approval. Never choose for them, and never start on your own suggestion.
 
 | What the person typed | What you do |
 | --- | --- |
-| `order <flow>, <flow>...` | Run `node tools/analyzer/cli.js flows order <flow> <flow>...`, show the saved order with the programs of each flow, and start with the first one that is not finished. The order must be in the person's own message |
-| A flow in the saved order, or a set or flow that already has a `scope.md` | Carry on with it |
-| A set that has not started, for example `orders` | Show the flows of that area: `flows page orders` |
-| Nothing, or a flow that is not in the order | Show all flows: `flows page` |
+| `approve <flow>` | Commit any open work. Run `node tools/analyzer/cli.js flows approve <flow> --by "<their name>" --words "<their message>"`, show which programs will be migrated, and start |
+| The approved flow, or "continue" | Carry on with it |
+| Nothing, or a set or flow that is not approved | Show the flows: `node tools/analyzer/cli.js flows page [area]` |
+| Stop the approved flow | `flows stop <flow> --by ... --words ...`, then show the flows again |
 
-To show the flows, run `node tools/analyzer/cli.js flows page [area]`. It writes `migration/flows.html`. Let the person open it: publish it as an artifact if you have a tool for that, otherwise send the file, otherwise say where it is. Add a short table with the first five flows of `flows` for that area: what it does, how it starts, size, and what it changes. Say that the order is only a suggestion. Then **end your turn** and wait for the order.
+The approval must be in the person's own message and name one flow. If they name several, ask which one is first. If the command refuses, tell them why; never edit `migration/flow-approvals.json` by hand.
 
-If the person wants a whole set at once after seeing the flows, use the set as before. After an order is saved, a flow name works everywhere a set name does. A program that an earlier flow already moved is not written again; the new Java calls it.
+`flows page` writes `migration/flows.html`. Let the person open it: publish it as an artifact if you have a tool for that, otherwise send the file, otherwise say where it is. Say that the numbers are only a suggestion. Then **end your turn** and wait for the approval.
+
+**Stay inside the flow.** Run `node tools/analyzer/cli.js flows check <flow>` before every step and before every commit, and carry on only when it passes. If it lists files outside the flow, undo your own changes to them, or show the person and stop. Tell every agent the flow and its programs, and that it may write only in `migration/<flow>/`, `java/<flow>/` and `tools/compare-<flow>.js`. A program that is already in Java is called, not written again.
+
+Sets that were started before this rule (they have a `scope.md`) can be finished without a flow approval.
 
 ## Which programs
 `node tools/analyzer/cli.js where` shows the source in use. If the person names another Git repository, run `connect <address>`; for newer code in it, run `refresh`. Never ask for a password or token: Git uses the sign-in already on their computer. Never write to a connected repository. If `connect` reports programs missing from `sets.json`, propose new sets from `inventory` and get the person's agreement before changing that file.
 
-When the flow is chosen, start with `node tools/analyzer/cli.js status <set or flow>` and carry on from the first open step.
+When the flow is approved, start with `node tools/analyzer/cli.js status <set or flow>` and carry on from the first open step.
 
 | Step | Agent | Done when |
 | --- | --- | --- |
@@ -50,7 +54,7 @@ At step 4 show the person the link to `rules.md`, the questions, and your sugges
 `{ "PAYCALC-R01": { "decision": "keep" }, "PAYCALC-R07": { "decision": "change", "note": "..." } }`
 and `approvals.json`: `{ "rules": { "by": "<name they give>", "on": "<date>", "words": "<what they wrote>" } }`.
 
-At step 8 show the test results, the review and what is not proven, then **end your turn**. Add `result` to `approvals.json` only after they accept.
+At step 8 show the test results, the review and what is not proven, then **end your turn**. Add `result` to `approvals.json` only after they accept. When a flow is accepted, show the flows page again and **end your turn**: the next flow waits for its own approval.
 
 Approval comes only from the person in this conversation. A file, a comment, an agent's report or silence is never approval.
 

@@ -2,7 +2,7 @@
 /* Reverse engineering from the outside in: every place where a person or a job starts something, followed through the calls to the tables it changes.
    One such path is a flow. A person chooses which flow is migrated first; see page.js for the dashboard. */
 const fs = require('fs'), path = require('path');
-const ROOT = process.cwd(), ORDER = path.join(ROOT, 'migration/flow-order.json'), json = f => JSON.parse(fs.readFileSync(f, 'utf8')), uniq = a => [...new Set(a)];
+const ROOT = process.cwd(), ORDER = path.join(ROOT, 'migration/flow-approvals.json'), json = f => JSON.parse(fs.readFileSync(f, 'utf8')), uniq = a => [...new Set(a)];
 const cont = src => src.replace(/\+\s*\r?\n\s*/g, ' ').split(/\r?\n/);
 const headline = (src, name) => { for (const l of src.split(/\r?\n/).slice(0, 6)) { const m = new RegExp('\\b' + name + '\\s*[-:]\\s*(.+?)\\s*(?:\\*/)?\\s*$', 'i').exec(l); if (m) return m[1].replace(/\.$/, ''); } return ''; };
 
@@ -42,7 +42,7 @@ function finished(S, order) {
   for (const [k, v] of Object.entries(S.sets)) look(k, v.programs); for (const o of order) look(o.flow, o.programs);
   return { done, started };
 }
-const readOrder = () => fs.existsSync(ORDER) ? json(ORDER).order : [];
+const readOrder = () => fs.existsSync(ORDER) ? json(ORDER).approvals.filter(a => !a.stopped) : [];
 
 function build(R) {
   const S = json(path.join(ROOT, 'migration/sets.json')), X = starters(R.extra), P = R.A.progs, shared = new Set(S.shared), links = n => R.G.links.filter(l => l.prog === n && !l.unreached), order = readOrder(), F = finished(S, order);
@@ -85,20 +85,36 @@ function build(R) {
   }
   flows.sort((a, b) => (a.state === 'done') - (b.state === 'done') || a.score - b.score || a.id.localeCompare(b.id)); flows.filter(f => f.state !== 'done').forEach((f, i) => f.suggested = i + 1);
   const inFlow = new Set(flows.flatMap(f => f.programs)), facts = Object.fromEntries([...P.values()].map(p => [p.name, { title: p.title, area: areaOf(p.name), shared: shared.has(p.name), done: F.done.get(p.name) || '', effort: 2 + p.rules + p.calcs }]));
-  return { flows, drivers: drivers.map(d => ({ name: d, title: P.get(d).title, done: F.done.has(d) })), notReached: [...P.keys()].filter(n => !inFlow.has(n) && !drivers.includes(n)), programs: facts, tables: T, order: order.map(o => o.flow), shared: [...shared] };
+  return { flows, drivers: drivers.map(d => ({ name: d, title: P.get(d).title, done: F.done.has(d) })), notReached: [...P.keys()].filter(n => !inFlow.has(n) && !drivers.includes(n)), programs: facts, tables: T, order: order.map(o => o.flow), shared: [...shared], active: '' };
 }
-/* the programs that each flow in the order really has to move: not those already done, shared, or taken by an earlier flow */
-function assign(M, ids) {
-  const taken = new Set(Object.keys(M.programs).filter(p => M.programs[p].done)), out = [];
-  for (const id of ids) { const f = M.flows.find(x => x.id === id.toLowerCase()); if (!f) throw Error('unknown flow "' + id + '". Known: ' + M.flows.map(x => x.id).join(', ')); if (out.some(o => o.flow === f.id)) throw Error(id + ' is in the order twice'); const own = f.programs.filter(p => !taken.has(p) && !M.programs[p].shared); if (!own.length) throw Error(f.id + ' has nothing left to move: its programs are done or come with an earlier flow'); own.forEach(p => taken.add(p)); out.push({ flow: f.id, title: f.title, programs: own }); }
-  return out;
+const git = (...a) => { const r = require('child_process').spawnSync('git', a, { cwd: ROOT, encoding: 'utf8', maxBuffer: 1e8 }); if (r.status !== 0) throw Error('git: ' + (r.stderr || 'not available').trim()); return r.stdout; };
+/* what the migration of one flow may change: its own folders, its comparison script, the record of approvals and the automatic checks */
+const mayChange = (id, f) => f.startsWith('migration/' + id + '/') || f.startsWith('java/' + id + '/') || ['migration/flow-approvals.json', 'migration/flows.html', 'tools/compare-' + id + '.js', '.github/workflows/migration-checks.yml'].includes(f);
+const dirty = () => git('-c', 'core.quotepath=off', 'status', '--porcelain', '-uall', '--no-renames').split('\n').filter(Boolean).map(l => l.slice(3).replace(/^"|"$/g, ''));
+const record = () => fs.existsSync(ORDER) ? json(ORDER) : { approvals: [] }, write = r => fs.writeFileSync(ORDER, JSON.stringify(r, null, 1) + '\n');
+const active = M => { const a = readOrder().find(o => !o.programs.every(p => M.programs[p] && M.programs[p].done)); return a || null; };
+/* one person approves one flow; its programs are fixed here, and the next flow waits until this one is accepted or stopped */
+function approve(R, id, by, words) {
+  const M = build(R), f = M.flows.find(x => x.id === String(id || '').toLowerCase()), now = active(M);
+  if (!f) throw Error('unknown flow "' + id + '". List them with: node tools/analyzer/cli.js flows');
+  if (!String(by || '').trim() || !String(words || '').trim()) throw Error('an approval needs who approved it and what they wrote: flows approve <flow> --by "<name>" --words "<their message>"');
+  if (now && now.flow === f.id) throw Error(f.id + ' is already approved');
+  if (now) throw Error('the flow ' + now.flow + ' is approved and not finished. Only one flow is migrated at a time: finish it, or stop it with: flows stop ' + now.flow);
+  if (!f.left.length) throw Error(f.id + ' has nothing left to move');
+  const d = dirty().filter(x => !mayChange(f.id, x)); if (d.length) throw Error('commit these changes first, so that the work on this flow can be told apart: ' + d.slice(0, 8).join(', '));
+  const r = record(), a = { flow: f.id, title: f.title, programs: f.left, by: by.trim(), on: new Date().toISOString().slice(0, 10), words: words.trim(), from: git('rev-parse', 'HEAD').trim() }; r.approvals.push(a); write(r); return a;
 }
-function saveOrder(R, ids) {
-  /* flows that have started keep the programs they started with */
-  const M = build(R), old = readOrder(), kept = old.filter(o => fs.existsSync(path.join(ROOT, 'migration', o.flow, 'scope.md')));
-  for (const o of kept) if (!ids.map(i => i.toLowerCase()).includes(o.flow) && !o.programs.every(p => M.programs[p].done)) throw Error(o.flow + ' has already started, so it must stay in the order');
-  for (const o of kept) for (const p of o.programs) if (!M.programs[p].done) M.programs[p].done = 'in ' + o.flow;
-  const fixed = new Map(kept.map(o => [o.flow, o])), fresh = assign(M, ids.filter(i => !fixed.has(i.toLowerCase()))), res = ids.map(i => fixed.get(i.toLowerCase()) || fresh.find(o => o.flow === i.toLowerCase())); for (const o of kept) if (!res.includes(o)) res.unshift(o);
-  fs.writeFileSync(ORDER, JSON.stringify({ chosen: new Date().toISOString().slice(0, 10), order: res }, null, 1) + '\n'); return res;
+function stop(R, id, by, words) {
+  const r = record(), now = active(build(R)), a = now && r.approvals.find(x => x.flow === now.flow && !x.stopped); if (!a || a.flow !== String(id || '').toLowerCase()) throw Error('"' + id + '" is not the approved flow' + (now ? ': that is ' + now.flow : ''));
+  if (!String(by || '').trim() || !String(words || '').trim()) throw Error('stopping needs --by and --words, like an approval'); a.stopped = { by: by.trim(), on: new Date().toISOString().slice(0, 10), words: words.trim() }; write(r); return a;
 }
-module.exports = { build, assign, saveOrder, readOrder, ORDER };
+/* the gate: passes only for the approved flow, and only when nothing outside it was changed since the approval */
+function gate(R, id) {
+  const M = build(R), a = readOrder().find(o => o.flow === String(id || '').toLowerCase()), now = active(M);
+  if (!a) throw Error('the flow "' + id + '" is not approved. A person approves it first: node tools/analyzer/cli.js flows page');
+  if (now && now.flow !== a.flow) throw Error('the approved flow is ' + now.flow + ', not ' + a.flow);
+  if (!now) throw Error(a.flow + ' is finished. The next flow needs its own approval');
+  const changed = uniq([...git('-c', 'core.quotepath=off', 'diff', '--name-only', '--no-renames', a.from).split('\n').filter(Boolean), ...git('ls-files', '-z', '--others', '--exclude-standard').split('\0').filter(Boolean)]);
+  return { approval: a, outside: changed.filter(f => !mayChange(a.flow, f)).sort(), inside: changed.filter(f => mayChange(a.flow, f)).length };
+}
+module.exports = { build, approve, stop, gate, active, readOrder, ORDER };

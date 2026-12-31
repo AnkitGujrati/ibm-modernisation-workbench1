@@ -46,10 +46,10 @@ function getSet(R, name) {
   if (clash.length && !fs.existsSync(path.join(ROOT, 'migration', key, 'scope.md'))) die('part of the set "' + key + '" is migrated as a flow (' + clash.map(o => o.flow).join(', ') + '). Use the flows: node tools/analyzer/cli.js flows');
   return shape(R, S, key, S.sets[key].title, S.sets[key].programs.map(up));
 }
-/* a flow that the person put in the order works like a set, with the programs that were fixed when it was chosen */
+/* a flow that the person approved works like a set, with the programs that were fixed at the approval */
 function getFlow(R, S, name) {
   const F = require('../flows/flows.js'), id = String(name || '').toLowerCase(), o = F.readOrder().find(x => x.flow === id); if (o) return shape(R, S, o.flow, o.title, o.programs.map(up));
-  if (F.build(R).flows.some(f => f.id === id)) die('flow "' + id + '" is not in the order yet. The person chooses it first: node tools/analyzer/cli.js flows page');
+  if (F.build(R).flows.some(f => f.id === id)) die('flow "' + id + '" is not approved. A person approves it first: node tools/analyzer/cli.js flows page');
   die('unknown set or flow "' + name + '". Sets: ' + Object.keys(S.sets).join(', ') + '. Flows: node tools/analyzer/cli.js flows');
 }
 function shape(R, S, key, title, own) {
@@ -80,7 +80,9 @@ const cmds = {
   sets                          the functional sets and their programs
   flows                         every start-to-end flow found in the source, smallest and safest first
   flows page [area]             writes migration/flows.html, the dashboard on which a person chooses
-  flows order <flow> <flow>...  saves the order that the person chose
+  flows approve <flow> --by <name> --words <message>   records a person's approval of one flow
+  flows check <flow>            passes only if this flow is approved and nothing else was changed
+  flows stop <flow> --by <name> --words <message>      ends an approved flow before it is finished
   set <set or flow>             programs, helpers, build order, shared tables and links of a set
   program <PGM>                 facts about one program
   checklist <PGM>...            every decision and calculation line, with line numbers
@@ -114,12 +116,19 @@ const cmds = {
   sets() { const S = sets(); for (const k in S.sets) console.log(k.padEnd(12) + S.sets[k].programs.length + '  ' + S.sets[k].programs.join(' ')); console.log('shared      ' + S.shared.length + '  ' + S.shared.join(' ')); },
   flows(what, ...ids) {
     const F = require('../flows/flows.js'), R = load(); let M;
-    if (what === 'order') { ids = ids.join(' ').split(/[\s,]+/).filter(Boolean); if (!ids.length) die('name the flows in the order that the person chose'); try { F.saveOrder(R, ids).forEach((o, i) => console.log((i + 1) + '. ' + o.flow.padEnd(10) + o.title + '  [' + o.programs.join(' ') + ']')); } catch (e) { die(e.message); } return; }
-    M = F.build(R);
+if (['approve', 'stop', 'check'].includes(what)) {
+      const opt = k => { const i = ids.indexOf('--' + k); return i < 0 ? '' : ids[i + 1] || ''; }, id = ids[0];
+      try {
+        if (what === 'approve') { const a = F.approve(R, id, opt('by'), opt('words')); console.log('APPROVED by ' + a.by + ': ' + a.flow + ', ' + a.title + '\nOnly these programs are migrated: ' + a.programs.join(' ')); }
+        if (what === 'stop') { F.stop(R, id, opt('by'), opt('words')); console.log('STOPPED: ' + id + '. Another flow can be approved now.'); }
+        if (what === 'check') { const g = F.gate(R, id); console.log('flow ' + g.approval.flow + ', approved by ' + g.approval.by + ' on ' + g.approval.on + ': ' + g.approval.programs.join(' ') + '\nfiles changed for this flow: ' + g.inside); if (g.outside.length) die('changed outside the approved flow:\n  ' + g.outside.join('\n  ')); console.log('RESULT: PASS, nothing outside this flow was changed'); }
+      } catch (e) { die(e.message); } return;
+    }
+    M = F.build(R); M.active = (F.active(M) || {}).flow || '';
     if (what === 'page') { const f = path.join(ROOT, 'migration/flows.html'); fs.writeFileSync(f, require('../flows/page.js').page(M, ids[0] || '')); console.log('written: migration/flows.html (' + M.flows.length + ' flows, ' + M.flows.filter(x => x.state === 'done').length + ' done)'); return; }
-    if (what) die('use: flows, flows page [area], or flows order <flow>...');
+    if (what) die('use: flows, flows page [area], flows approve, flows stop or flows check <flow>');
     for (const f of M.flows) console.log((f.suggested ? String(f.suggested).padStart(2) : ' -') + ' ' + f.id.padEnd(9) + f.state.padEnd(8) + f.size.padEnd(7) + f.title + '\n             starts: ' + f.starts.map(s => s.text).join('; ') + '\n             ' + f.programs.join(' ') + (f.writes.length ? '   changes ' + f.writes.join(', ') : '   only reads'));
-    if (M.order.length) console.log('Chosen order: ' + M.order.join(', '));
+    console.log(M.active ? 'Approved now: ' + M.active : 'No flow is approved.');
   },
   set(name) {
     const R = load(), s = getSet(R, name), tables = {};
