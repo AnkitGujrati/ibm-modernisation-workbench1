@@ -51,7 +51,9 @@ module.exports = {
     { rules: ['CUSTLST-R08', 'CUSTLST-R05', 'CUSTLST-R07'], changed: true, page: true, title: 'Customers without a region get their own total and no longer count in the next region', rows: [C(1, 'No region one', '', '40.00'), C(2, 'No region two', '', '2.50'), C(3, 'Sharma Steel', 'EST', '100.00')], expect: ['TOTAL|142.50'], expectRpg: ['REGION|EST|142.50'], expectJava: ['REGION|No region|42.50', 'REGION|EST|100.00'] },
     { rules: ['CUSTLST-R09', 'CUSTLST-R06', 'CUSTLST-R08'], changed: true, page: true, title: 'Only customers without a region: the final total is no longer zero', rows: [C(1, 'No region one', '', '40.00'), C(2, 'No region two', '', '2.50')], expectRpg: ['TOTAL|.00'], expectJava: ['REGION|No region|42.50', 'TOTAL|42.50'] },
     { rules: ['CUSTLST-R08', 'CUSTLST-R05'], changed: true, title: 'Customers without a region before two regions: only the first of the two changes', rows: [C(4, 'Kashi Packaging', 'WST', '5.00'), C(3, 'Sharma Steel', 'EST', '100.00'), C(2, 'We owe them', '', '-50.00'), C(1, 'No region', '', '7.50')], expect: ['REGION|WST|5.00', 'TOTAL|62.50'], expectRpg: ['REGION|EST|57.50'], expectJava: ['REGION|No region|42.50-', 'REGION|EST|100.00'] },
-    { rules: ['CUSTLST-R08', 'CUSTLST-R12'], changed: true, title: 'Very large balances without a region no longer make the next region lose its first digits', rows: [...many(1, 100, ''), C(101, 'No region', '', '0.99'), C(102, 'Sharma Steel', 'EST', '1.00'), C(103, 'We owe them', 'EST', '-5.00')], expectRpg: ['REGION|EST|4.01-', 'TOTAL|4.01-'], expectJava: ['REGION|No region|99,999,999,999.99', 'REGION|EST|4.00-', 'TOTAL|99,999,999,995.99'] }
+    { rules: ['CUSTLST-R08', 'CUSTLST-R12'], changed: true, title: 'Very large balances without a region no longer make the next region lose its first digits', rows: [...many(1, 100, ''), C(101, 'No region', '', '0.99'), C(102, 'Sharma Steel', 'EST', '1.00'), C(103, 'We owe them', 'EST', '-5.00')], expectRpg: ['REGION|EST|4.01-', 'TOTAL|4.01-'], expectJava: ['REGION|No region|99,999,999,999.99', 'REGION|EST|4.00-', 'TOTAL|99,999,999,995.99'] },
+    { rules: ['CUSTLST-R08'], changed: true, page: true, title: 'Balances without a region that add up to zero: their total line is still printed, with .00', rows: [C(1, 'Owes us', '', '40.00'), C(2, 'We owe them', '', '-40.00'), C(3, 'Sharma Steel', 'EST', '100.00')], expect: ['REGION|EST|100.00', 'TOTAL|100.00'], expectJava: ['REGION|No region|.00'] },
+    { rules: ['CUSTLST-R09', 'CUSTLST-R06'], changed: true, title: 'Only customers without a region, adding up to zero: their total line is still printed, with .00', rows: [C(1, 'Owes us', '', '40.00'), C(2, 'We owe them', '', '-40.00')], expect: ['TOTAL|.00'], expectJava: ['REGION|No region|.00'] }
   ].map((s, i) => Object.assign(s, { id: 'C' + String(i + 1).padStart(2, '0') })),
   notCompared: {
     'CUSTLST-R03': 'The values are compared. The columns come from the printer file, and the Java tests check them.', 'CUSTLST-R10': 'The amount is compared. Its place on the page is checked by the Java tests.',
@@ -59,10 +61,13 @@ module.exports = {
     'CUSTLST-R16': 'The total is compared. That there are no headings is checked by the Java tests.', 'CUSTLST-R18': 'The emulator has no read or print errors. The Java tests check that Java stops with an error and prints no half report.'
   },
   titles: { CUSTOMER: 'Customer lines', REGION: 'Region totals', TOTAL: 'Total', CUSTMAST: 'Table CUSTMAST' }, columns: { CUSTOMER: 'number, name, region, status, open balance', REGION: 'region, amount', TOTAL: 'amount', CUSTMAST: 'number, name, type, status, credit limit, open balance, region, payment days, salesperson, last changed' },
-  /* about half of the runs have customers without a region */
+  /* about half of the runs have customers without a region; in some of those their balances add up to zero */
   random({ rnd, int, pick }) {
     const c = n => (n < 0 ? '-' : '') + Math.floor(Math.abs(n) / 100) + '.' + String(Math.abs(n) % 100).padStart(2, '0'), blank = rnd() < 0.5, regions = [...(blank ? ['', ''] : []), ...['EST', 'WST', 'est', '001', '1A', '-A1', ' A', 'N'].filter(() => rnd() < 0.5)]; if (!regions.length) regions.push('EST');
     const n = new Set(), k = int(0, 40); while (n.size < k) n.add(pick([int(1, 999), int(1, 9999999)]));
-    return { rows: [...n].map(v => C(v, pick(['Sharma Steel', 'Ganga Transport', 'A & B', '']), pick(regions), c(pick([0, 5, -1, int(1, 9999999), -int(1, 999999), 99999999999])), pick(['A', 'A', 'H', 'C', '']))) };
+    const rows = [...n].map(v => C(v, pick(['Sharma Steel', 'Ganga Transport', 'A & B', '']), pick(regions), c(pick([0, 5, -1, int(1, 9999999), -int(1, 999999), 99999999999])), pick(['A', 'A', 'H', 'C', ''])));
+    /* each second balance takes away the one before it */
+    if (blank && rnd() < 0.3) rows.filter(r => !r[6]).forEach((r, i, all) => { r[5] = i % 2 ? (/[1-9]/.test(all[i - 1][5]) ? '-' + all[i - 1][5] : '0.00').replace('--', '') : i === all.length - 1 ? '0.00' : r[5]; });
+    return { rows };
   }
 };

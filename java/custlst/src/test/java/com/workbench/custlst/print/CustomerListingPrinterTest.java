@@ -98,6 +98,40 @@ public class CustomerListingPrinterTest {
                 print(List.of(customer(1, "", "40.00"), customer(2, "", "2.50"))));
     }
 
+    /**
+     * CUSTLST-R08, changed: 40.00 - 40.00 = 0, and the 'No region' line is still printed. EST 100.00, total 0.00 +
+     * 100.00 = 100.00. The RPG gives EST 100.00 and the same total, without a line for the first two.
+     */
+    @Test
+    public void aNoRegionTotalOfZeroIsPrinted() {
+        assertEquals(
+                List.of(page(headings("0001"),
+                        "       1           Customer                                        A                 40.00",
+                        "       2           Customer                                        A                 40.00-",
+                        "",
+                        " No region     Region total                .00",
+                        "       3           Customer                         EST            A                100.00",
+                        "",
+                        " Region  EST   Region total             100.00",
+                        "",
+                        " Total             100.00")),
+                print(List.of(customer(1, "", "40.00"), customer(2, "", "-40.00"), customer(3, "EST", "100.00"))));
+    }
+
+    /** CUSTLST-R09, changed: the same without any region. The RPG prints only the total of .00. */
+    @Test
+    public void aNoRegionTotalOfZeroIsPrintedWithoutAnyRegion() {
+        assertEquals(
+                List.of(page(headings("0001"),
+                        "       1           Customer                                        A                 40.00",
+                        "       2           Customer                                        A                 40.00-",
+                        "",
+                        " No region     Region total                .00",
+                        "",
+                        " Total                .00")),
+                print(List.of(customer(1, "", "40.00"), customer(2, "", "-40.00"))));
+    }
+
     /** CUSTLST-R08: every customer has a region, so nothing differs from the RPG. WST follows on the next line. */
     @Test
     public void withoutBlankRegionsThereIsNoNoRegionLine() {
