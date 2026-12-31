@@ -1,0 +1,15 @@
+{
+ "approvals": [
+  {
+   "flow": "vndlst",
+   "title": "Vendor listing, active vendors only unless asked for all",
+   "programs": [
+    "VNDLST"
+   ],
+   "by": "AnkitGujrati",
+   "on": "2026-12-31",
+   "words": "approve vndlst. I approve this flow. Migrate only this flow.",
+   "from": "736cf545b5b6118dae0e19264d9ce73ab391642c"
+  }
+ ]
+}
