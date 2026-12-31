@@ -14,20 +14,25 @@ let S = 0; const rnd = () => { S = (S + 0x6D2B79F5) | 0; let t = Math.imul(S ^ S
 const int = (a, b) => a + Math.floor(rnd() * (b - a + 1)), pick = a => a[int(0, a.length - 1)];
 const money = c => (c < 0 ? '-' : '') + Math.floor(Math.abs(c) / 100) + '.' + String(Math.abs(c) % 100).padStart(2, '0');
 const MAX = 99999999999, LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 .-&/\'';
-const seen = { choiceN: 0, choiceY: 0, choiceLowerY: 0, choiceBlank: 0, choiceOther: 0, emptyTable: 0, nobodyListed: 0, active: 0, hold: 0, lowerCaseA: 0, blankStatus: 0, otherStatus: 0, zeroBalance: 0, negativeBalance: 0, largestBalance: 0, negativeTotal: 0, totalLostDigits: 0, negativeTotalLostDigits: 0, name30Long: 0, blankName: 0, numberZero: 0, negativeNumber: 0, largestNumber: 0, moreThanOnePage: 0 };
-/* cases ending in 9 have over 100 very large balances of one sign, so that the total does not fit */
+const seen = { choiceN: 0, choiceY: 0, choiceLowerY: 0, choiceBlank: 0, choiceOther: 0, emptyTable: 0, nobodyListed: 0, active: 0, hold: 0, lowerCaseA: 0, blankStatus: 0, otherStatus: 0, zeroBalance: 0, negativeBalance: 0, largestBalance: 0, negativeTotal: 0, totalLostDigits: 0, negativeTotalLostDigits: 0, lostDigitsThenOtherSign: 0, name30Long: 0, blankName: 0, numberZero: 0, negativeNumber: 0, largestNumber: 0, moreThanOnePage: 0 };
+/* cases ending in 9 have over 100 very large balances of one sign, so that the total does not fit. In every second one the
+   last vendors have the other sign and bring the total back: cutting the digits only at the end then gives another total.
+   Case 19 is 101 x 999,999,999.99 and then 2 x -999,999,999.99, which must give 1,000,000,000.99- */
 function data(k, choice) {
-  const huge = k % 10 === 9 ? pick([1, -1]) : 0, count = k % 25 === 24 ? 0 : huge ? int(101, 230) : pick([int(1, 12), int(1, 60), int(50, 130)]), numbers = new Set();
+  const huge = k === 19 ? 1 : k % 10 === 9 ? pick([1, -1]) : 0, over = k % 20 !== 19 ? 0 : k === 19 ? 1 : int(1, 5), back = !over ? 0 : k === 19 ? 2 : over + int(1, 8);
+  const count = over ? 100 + over + back : k % 25 === 24 ? 0 : huge ? int(101, 230) : pick([int(1, 12), int(1, 60), int(50, 130)]), numbers = new Set();
   if (count && rnd() < .2) numbers.add(0); if (count && rnd() < .2) numbers.add(99999); if (count && rnd() < .1) numbers.add(-int(1, 99999)); while (numbers.size < count) numbers.add(rnd() < .5 ? int(1, 300) : int(1, 99999));
-  const noneActive = !huge && k % 25 === 12, sign = pick([1, 1, -1]); let sum = 0n;
+  const noneActive = !huge && k % 25 === 12, sign = pick([1, 1, -1]), byNumber = [...numbers].sort((x, y) => x - y), last = new Set(back ? byNumber.slice(-back) : []); let sum = 0n;
   const rows = [...numbers].map(n => {
-    const st = noneActive ? pick(['H', '', 'a']) : huge && rnd() < .97 ? 'A' : pick(['A', 'A', 'A', 'H', 'H', '', 'a', 'X', '1']);
-    const cents = huge ? huge * (MAX - (rnd() < .5 ? 0 : int(0, 1000))) : sign * pick([0, 1, -1, MAX, -MAX, int(1, 99), int(1, 9999999), int(1, 9999999), -int(1, 9999999), int(1, MAX)]);
+    const st = over ? 'A' : noneActive ? pick(['H', '', 'a']) : huge && rnd() < .97 ? 'A' : pick(['A', 'A', 'A', 'H', 'H', '', 'a', 'X', '1']);
+    const cents = huge ? (last.has(n) ? -huge : huge) * (MAX - (k === 19 || rnd() < .5 ? 0 : int(0, 1000))) : sign * pick([0, 1, -1, MAX, -MAX, int(1, 99), int(1, 9999999), int(1, 9999999), -int(1, 9999999), int(1, MAX)]);
     const len = pick([0, 1, 30, int(2, 29), int(2, 29)]), name = Array.from({ length: len }, () => pick([...LETTERS])).join('');
     seen[st === 'A' ? 'active' : st === 'H' ? 'hold' : st === 'a' ? 'lowerCaseA' : st === '' ? 'blankStatus' : 'otherStatus']++;
     if (cents === 0) seen.zeroBalance++; if (cents < 0) seen.negativeBalance++; if (Math.abs(cents) === MAX) seen.largestBalance++; if (name.trimEnd().length === 30) seen.name30Long++; if (!name.trim()) seen.blankName++; if (n === 0) seen.numberZero++; if (n < 0) seen.negativeNumber++; if (n === 99999) seen.largestNumber++;
     if (st === 'A' || choice === 'Y') sum += BigInt(cents); return [n, name, st, money(cents)];
   });
+  /* the digits are lost at every ADD, in order of number */
+  const cut = [...rows].sort((x, y) => x[0] - y[0]).filter(r => r[2] === 'A' || choice === 'Y').reduce((t, r) => (t + BigInt(r[3].replace('.', ''))) % 10n ** 13n, 0n); if (cut !== sum % 10n ** 13n) seen.lostDigitsThenOtherSign++;
   if (!rows.length) seen.emptyTable++; if (sum < 0n) seen.negativeTotal++; if (sum >= 10n ** 13n) seen.totalLostDigits++; if (sum <= -(10n ** 13n)) seen.negativeTotalLostDigits++;
   return rows;
 }

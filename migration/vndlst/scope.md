@@ -83,5 +83,5 @@ MAINMNU is the only caller in the repository.
 
 - NITEJOB, MTHEND, the CL programs and the commands need no change.
 - RPG and Java can run side by side, because neither changes data. Going back only means restoring option 7.
-- **Not decided:** how a user starts the Java version, and who prints the report. The Java target returns lines and totals only; layout comes later (`migration/target.md`). Keep option 7 until this is settled.
+- **Not decided:** how a user starts the Java version, and who prints the report. The Java makes the printed page as text (the person kept rules R04 and R08 to R11, which replaces "Layout comes later" of `migration/target.md` for this flow). Keep option 7 until this is settled.
 - **Before the switch:** compare lines, order and total on the same data, with `N` and, if it is kept, with `Y` (gap 2).
