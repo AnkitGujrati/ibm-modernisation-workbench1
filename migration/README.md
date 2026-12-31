@@ -19,7 +19,7 @@ Open `migration/flows.html`, press "Approve this flow", and paste the text into 
 /migrate-set approve vndlst
 ```
 
-Only that flow is migrated. It stops again for your approval of the rules and of the result, and then waits until you approve the next flow.
+Only that flow is migrated. When its rules are ready, the **Rules** tab of the same dashboard shows each rule beside its RPG lines. You keep, change or drop each rule there and copy your approval. It stops again for your approval of the result, and then waits until you approve the next flow.
 
 | Command | What it does |
 | --- | --- |

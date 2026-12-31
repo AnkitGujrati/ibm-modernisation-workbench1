@@ -1,7 +1,7 @@
 ---
 name: migrate-set
 description: 'Show the flows found in the RPG source, let the person approve one, and migrate only that flow to Java from start to end with the specialist agents, stopping for approval of the rules and of the result. Use for "migrate payroll", "show me the flows", "which flow first", "continue the migration", "approve the rules".'
-argument-hint: '[area] | approve <flow> | <approved flow>'
+argument-hint: '[area] | approve <flow> | rules <flow> | <approved flow>'
 ---
 # Migrate a functional set
 
@@ -15,6 +15,7 @@ A flow is one thing that a person or a job starts, followed through its calls to
 | What the person typed | What you do |
 | --- | --- |
 | `approve <flow>` | Commit any open work. Run `node tools/analyzer/cli.js flows approve <flow> --by "<their name>" --words "<their message>"`, show which programs will be migrated, and start |
+| `rules <set>` and decisions | Their approval of the rules (step 4) |
 | The approved flow, or "continue" | Carry on with it |
 | Nothing, or a set or flow that is not approved | Show the flows: `node tools/analyzer/cli.js flows page [area]` |
 | Stop the approved flow | `flows stop <flow> --by ... --words ...`, then show the flows again |
@@ -50,7 +51,7 @@ When the flow is approved, start with `node tools/analyzer/cli.js status <set or
 - Save the reviewer's report as `review-rules.md` or `review.md` in `migration/<set>/`.
 
 ## Approval points
-At step 4 show the person the link to `rules.md`, the questions, and your suggestion for each. Then **end your turn**. When they answer, write `decisions.json`:
+At step 4 write your suggestion for every question to `migration/<set>/suggestions.json`, for example `{ "PAYCALC-R07": { "decision": "change", "note": "what Java should do" } }`. Then run `flows page` again: the dashboard opens on its **Rules** tab, with every rule beside its RPG lines, the questions and your suggestions. Show it as you showed the flows, list the questions with your suggestions in your message, and **end your turn**. The person answers with `rules <set>` and their decisions, copied from the dashboard, or in their own words. Suggestions are not decisions: use one only when the person accepts it. When they answer, write `decisions.json`, with an entry for every rule:
 `{ "PAYCALC-R01": { "decision": "keep" }, "PAYCALC-R07": { "decision": "change", "note": "..." } }`
 and `approvals.json`: `{ "rules": { "by": "<name they give>", "on": "<date>", "words": "<what they wrote>" } }`.
 
