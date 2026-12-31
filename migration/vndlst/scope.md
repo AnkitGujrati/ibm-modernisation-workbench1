@@ -61,7 +61,7 @@ VENDMAST is the only table. The flow only reads it, so no lock, number range or 
 | ITMMNT, POCRT, POLATE | Read only | 70, 30, 14 |
 
 While RPG and Java both run:
-- **Locking:** Java must read without `FOR UPDATE`, so that it never blocks APMTCH or APPAY.
+- **Locking:** Java must read without `FOR UPDATE`. Whether the read can still wait for, or hold up, APMTCH or APPAY depends on the isolation level of the Java connection. The RPG reads without commitment control (no COMMIT keyword on VNDLST line 2) and takes no row locks.
 - **Timing:** the RPG reads row by row, without a snapshot. A list printed while APMTCH or APPAY runs can mix old and new balances. Compare RPG and Java only while neither runs.
 - **Codes:** `A` is active; the table text also names `H`. Any status other than `A` is left out. APPAY and POCRT also test for `A`, so its meaning must not change.
 - **Order:** sort by VMVEND, the table key.
