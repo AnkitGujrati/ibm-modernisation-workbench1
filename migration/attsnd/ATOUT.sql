@@ -1,14 +1,21 @@
 -- ATOUT and ATRUN - Two new tables for the Java version of ATTSND, for Db2 for i (ATTSND-R21, ATTSND-R23)
--- Run once, before the first Java run. These statements have not been run on an IBM i.
+-- Run once, before the first Java run, while nothing uses ATSENT.
 --
--- JOURNALING. The ATSENT row and the message are saved in one transaction, and the run lock is held in another.
--- Db2 for i allows neither on a table without a journal (SQL7008). A library made with CRTLIB, such as ATTDTA,
--- normally starts no journal for a new table, and ATTBLD starts none for ATSENT. Check it first, for example with
--- DSPFD ATTDTA/ATSENT. If there is no journal yet, on a command line (the names ATTRCV and ATTJRN are free to choose):
---   CRTJRNRCV JRNRCV(ATTDTA/ATTRCV)
---   CRTJRN    JRN(ATTDTA/ATTJRN) JRNRCV(ATTDTA/ATTRCV)
---   STRJRNPF  FILE(ATTDTA/ATSENT ATTDTA/ATOUT ATTDTA/ATRUN) JRN(ATTDTA/ATTJRN) IMAGES(*BOTH)
--- A journal grows and needs its own clean-up. Like ATOUT, it contains the reasons.
+-- NOT RUN. Nothing in this file has run on an IBM i. What it says about journals, commitment control, commands and
+-- error numbers is general knowledge of Db2 for i and not something this repository shows. Try it in a test library.
+--
+-- HOW TO RUN: from top to bottom WITHOUT commitment control, so that each step is final before the next one:
+--   - in Run SQL Scripts: set the isolation level of the connection to *NONE, or
+--   - on a command line: RUNSQLSTM SRCSTMF('/your/path/ATOUT.sql') COMMIT(*NONE) NAMING(*SQL)
+--     Its default is COMMIT(*CHG). Do not use that here.
+-- A warning in step 1 that a table is not journaled (SQL7905) is expected; step 2 solves it. RUNSQLSTM may stop at it.
+-- If a step fails, stop, correct it and go on from that step. The steps before it are done and fail a second time.
+--
+-- WHY THIS ORDER: Java saves the ATSENT row and the message in one transaction and holds the lock on ATRUN in another.
+-- Under commitment control Db2 for i refuses a table that is not journaled (SQL7008). So: tables, journal, row.
+
+
+-- STEP 1: THE TABLES
 
 -- One row for each message to the HR system. A row with AOSENT = 0 still has to be sent.
 -- The text contains the reason of the day. Nothing deletes old rows: how long they are kept is still to be decided.
@@ -44,4 +51,26 @@ LABEL ON COLUMN ATTDTA.ATRUN (
   ARPGM TEXT IS 'Program that runs one at a time'
 );
 
+
+-- STEP 2: THE JOURNAL
+-- A library made with CRTLIB, such as ATTDTA, normally journals no new table, and ATTBLD starts no journal for ATSENT.
+-- Look first: DSPFD ATTDTA/ATSENT shows whether ATSENT is journaled, and in which journal.
+--   - Not journaled: run all four commands. The names ATTRCV and ATTJRN are free to choose.
+--   - Journaled already: leave out the first three, and put the name of that journal in the fourth.
+-- A journal grows and needs its own clean-up. Like ATOUT, it contains the reasons.
+
+CALL QSYS2.QCMDEXC('CRTJRNRCV JRNRCV(ATTDTA/ATTRCV)');
+CALL QSYS2.QCMDEXC('CRTJRN JRN(ATTDTA/ATTJRN) JRNRCV(ATTDTA/ATTRCV)');
+CALL QSYS2.QCMDEXC('STRJRNPF FILE(ATTDTA/ATSENT) JRN(ATTDTA/ATTJRN) IMAGES(*BOTH)');
+CALL QSYS2.QCMDEXC('STRJRNPF FILE(ATTDTA/ATOUT ATTDTA/ATRUN) JRN(ATTDTA/ATTJRN) IMAGES(*BOTH)');
+
+
+-- STEP 3: THE ROW THAT A RUN LOCKS
+
 INSERT INTO ATTDTA.ATRUN (ARPGM) VALUES ('ATTSND');
+
+-- CHECK: this must show one row with ATTSND.
+-- If the row is missing, every Java run stops with "ATRUN has no row for ATTSND, see ATOUT.sql" and sends nothing.
+-- Then run only the INSERT of step 3 again, and COMMIT if the connection uses commitment control.
+-- (A comment, because RUNSQLSTM does not run a SELECT.)
+--   SELECT ARPGM FROM ATTDTA.ATRUN

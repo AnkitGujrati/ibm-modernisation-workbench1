@@ -26,6 +26,9 @@ public class FakeDatabase {
     public int isolation = Connection.TRANSACTION_READ_COMMITTED;
     /** Thrown by every statement, if set. */
     public SQLException error;
+    /** Thrown by rollback and by close of the connection, if set; the call is written down all the same. */
+    public Exception rollbackError;
+    public Exception closeError;
 
     public final Connection connection = fake(Connection.class, (proxy, method, args) -> switch (method.getName()) {
         case "prepareStatement", "prepareCall" -> {
@@ -42,6 +45,14 @@ public class FakeDatabase {
         }
         default -> {
             calls.add(method.getName());
+            Exception failure = switch (method.getName()) {
+                case "rollback" -> rollbackError;
+                case "close" -> closeError;
+                default -> null;
+            };
+            if (failure != null) {
+                throw failure;
+            }
             yield null;
         }
     });

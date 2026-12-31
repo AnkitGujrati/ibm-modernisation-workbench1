@@ -23,4 +23,10 @@ public class JobMessageTest {
                 "Not sent, the type is not L or W: employee 9999999, date 00000000"),
                 JobMessage.lines(new SendResult(3, List.of(new DayKey(1002, 20260415), new DayKey(9999999, 0)))));
     }
+
+    /** ATTSND-R23: the text for a run on the database does not claim that it was another run. */
+    @Test
+    public void aLockInUseIsReported() {
+        assertEquals("ATRUN is in use, probably by another run: nothing was sent to HR", JobMessage.ATRUN_IS_IN_USE);
+    }
 }

@@ -23,6 +23,7 @@ import java.sql.DriverManager;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
+import java.sql.Statement;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -131,14 +132,43 @@ public class H2Store implements Store {
 
     /** Every run takes its lock on a new connection. */
     @Override public RunGuard runGuard() {
+        return runGuard(this::connect);
+    }
+
+    /** Opens a connection. */
+    public interface Connector {
+        Connection connect() throws SQLException;
+    }
+
+    public RunGuard runGuard(Connector connector) {
         DataSource database = (DataSource) Proxy.newProxyInstance(H2Store.class.getClassLoader(),
                 new Class<?>[] {DataSource.class}, (proxy, method, args) -> {
                     if (method.getName().equals("getConnection") && args == null) {
-                        return connect();
+                        return connector.connect();
                     }
                     throw new UnsupportedOperationException(method.getName());
                 });
         return new JdbcRunGuard(database, SqlDialect.H2);
+    }
+
+    /** Whether somebody else gets the lock on ATRUN now, without waiting longer than 10 milliseconds. */
+    public boolean isLockFree() {
+        try (Connection other = connect(); Statement statement = other.createStatement()) {
+            statement.execute("SET LOCK_TIMEOUT 10");
+            other.setAutoCommit(false);
+            try (ResultSet row = statement.executeQuery("SELECT ARPGM FROM ATRUN FOR UPDATE")) {
+                return row.next();
+            } catch (SQLException e) {
+                if ("HYT00".equals(e.getSQLState())) {
+                    return false;
+                }
+                throw e;
+            } finally {
+                other.rollback();
+            }
+        } catch (SQLException e) {
+            throw new AssertionError(e);
+        }
     }
 
     @Override public void enter(AttendanceDay d) {

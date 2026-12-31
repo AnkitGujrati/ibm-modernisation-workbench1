@@ -12,7 +12,8 @@ public interface AttendanceSender {
      * stay sent, and the next run sends what is left. ATTSND-R25: running again after a normal end sends nothing.
      *
      * @param jobDate noted in ATSENT as the date last sent
-     * @return what was done, or empty if another run is active; then nothing was sent (ATTSND-R23)
+     * @return what was done, or empty if the lock for one run is in use, normally by another run; then nothing was
+     *     sent (ATTSND-R23)
      */
     Optional<SendResult> run(LocalDate jobDate);
 }

@@ -1,6 +1,7 @@
 package com.workbench.attsnd.repository;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertThrows;
 import static org.junit.Assert.assertTrue;
 
@@ -14,6 +15,7 @@ import com.workbench.attsnd.support.FlowCases;
 import com.workbench.attsnd.support.H2Store;
 import com.workbench.attsnd.support.HrMessageReader;
 import com.workbench.attsnd.support.Job;
+import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.SQLException;
@@ -174,6 +176,39 @@ public class H2SenderTest {
             assertEquals(Optional.empty(), job.tryRun(db));
         }
         assertTrue(job.tryRun(db).isPresent());
+    }
+
+    /** ATTSND-R23: nobody gets the lock during a run, and anybody right after it, also when it broke off. */
+    @Test
+    public void afterEveryRunTheLockIsFreeAtOnce() {
+        job.day(1001, DATE, "L", "");
+        job.afterSending = text -> assertFalse("during the run", db.isLockFree());
+        assertEquals(1, job.run().messagesSent());
+        assertTrue("after a run", db.isLockFree());
+        job.day(1001, DATE, "W", "");
+        job.afterSending = text -> {
+            throw new IllegalStateException("stop");
+        };
+        assertThrows(IllegalStateException.class, job::run);
+        assertTrue("after a break", db.isLockFree());
+    }
+
+    /** ATTSND-R23: a pool keeps the connection open when it is closed, so the rollback must give up the lock. */
+    @Test
+    public void theLockIsFreeEvenIfThePoolKeepsTheConnectionOpen() throws SQLException {
+        try (Connection pooled = db.connect()) {
+            Connection stillOpen = (Connection) Proxy.newProxyInstance(H2SenderTest.class.getClassLoader(),
+                    new Class<?>[] {Connection.class}, (proxy, method, args) ->
+                            method.getName().equals("close") ? null : method.invoke(pooled, args));
+            RunGuard guard = db.runGuard(() -> stillOpen);
+            assertEquals(Optional.of(false), guard.runAlone(db::isLockFree));
+            assertTrue("after a run", db.isLockFree());
+            assertThrows(IllegalStateException.class, () -> guard.runAlone(() -> {
+                throw new IllegalStateException("stop");
+            }));
+            assertTrue("after a break", db.isLockFree());
+            assertFalse(pooled.isClosed());
+        }
     }
 
     /** The lock depends on this: CHAR(10) is filled with blanks and must still be equal to the shorter name. */

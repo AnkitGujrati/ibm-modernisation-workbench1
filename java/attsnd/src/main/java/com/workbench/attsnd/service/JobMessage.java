@@ -7,7 +7,11 @@ import java.util.Locale;
 
 /** What the job reports at its end. Replaces the message of CL program ATTSNDC. */
 public final class JobMessage {
+    /** For the command line: only a run takes the lock of a folder. */
     public static final String ANOTHER_RUN_IS_ACTIVE = "Another run is active: nothing was sent to HR";
+    /** For a run on the database, which nothing starts yet. A save, for example, can also hold ATRUN. */
+    public static final String ATRUN_IS_IN_USE =
+            "ATRUN is in use, probably by another run: nothing was sent to HR";
 
     private JobMessage() {
     }

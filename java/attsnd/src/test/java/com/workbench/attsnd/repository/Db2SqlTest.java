@@ -2,7 +2,6 @@ package com.workbench.attsnd.repository;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertThrows;
-import static org.junit.Assert.assertTrue;
 
 import com.workbench.attsnd.model.AttendanceDay;
 import com.workbench.attsnd.model.DayKey;
@@ -10,7 +9,6 @@ import com.workbench.attsnd.model.OutboxMessage;
 import com.workbench.attsnd.model.SentDay;
 import com.workbench.attsnd.repository.jdbc.JdbcAttendanceDayRepository;
 import com.workbench.attsnd.repository.jdbc.JdbcOutboxRepository;
-import com.workbench.attsnd.repository.jdbc.JdbcRunGuard;
 import com.workbench.attsnd.repository.jdbc.JdbcSentDayRepository;
 import com.workbench.attsnd.repository.jdbc.JdbcUnitOfWork;
 import com.workbench.attsnd.repository.jdbc.SqlDialect;
@@ -171,41 +169,5 @@ public class Db2SqlTest {
         db.isolation = Connection.TRANSACTION_NONE;
         assertThrows(RepositoryException.class, () -> new JdbcUnitOfWork(db.connection).execute(() -> "work"));
         assertEquals(List.of(), db.calls);
-    }
-
-    /** ATTSND-R23: the row stays locked while the run works, without a commit, and closing gives it up. */
-    @Test
-    public void aRunHoldsTheRowOfAtrun() {
-        db.rows = List.of(Map.of("ARPGM", "ATTSND    "));
-        RunGuard guard = new JdbcRunGuard(db.dataSource, SqlDialect.DB2_FOR_I);
-        assertEquals(Optional.of("done"), guard.runAlone(() -> {
-            db.calls.add("the run");
-            return "done";
-        }));
-        List<String> expected = List.of("autoCommit false", "SELECT ARPGM FROM ATRUN WHERE ARPGM = 'ATTSND'" + LOCK,
-                "the run", "close");
-        assertEquals(expected, db.calls);
-        db.calls.clear();
-        assertThrows(ArithmeticException.class, () -> guard.runAlone(() -> {
-            db.calls.add("the run");
-            throw new ArithmeticException("stop");
-        }));
-        assertEquals("also after a break", expected, db.calls);
-    }
-
-    /** ATTSND-R23: SQL0913 with state 57033 means that the row is in use. Any other error is an error. */
-    @Test
-    public void onlyARowInUseMeansThatAnotherRunIsActive() {
-        RunGuard guard = new JdbcRunGuard(db.dataSource, SqlDialect.DB2_FOR_I);
-        db.error = new SQLException("Row or object in use", "57033", -913);
-        assertEquals(Optional.empty(), guard.runAlone(() -> {
-            throw new AssertionError("must not run");
-        }));
-        assertEquals("close", db.calls.get(db.calls.size() - 1));
-        db.error = new SQLException("No authority", "42501", -551);
-        assertThrows(RepositoryException.class, () -> guard.runAlone(() -> "must not run"));
-        db.error = null;
-        RepositoryException noRow = assertThrows(RepositoryException.class, () -> guard.runAlone(() -> "no row"));
-        assertTrue(noRow.getMessage(), noRow.getMessage().contains("ATRUN"));
     }
 }
