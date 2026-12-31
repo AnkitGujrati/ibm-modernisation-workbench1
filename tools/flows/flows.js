@@ -114,7 +114,9 @@ function gate(R, id) {
   if (!a) throw Error('the flow "' + id + '" is not approved. A person approves it first: node tools/analyzer/cli.js flows page');
   if (now && now.flow !== a.flow) throw Error('the approved flow is ' + now.flow + ', not ' + a.flow);
   if (!now) throw Error(a.flow + ' is finished. The next flow needs its own approval');
-  const changed = uniq([...git('-c', 'core.quotepath=off', 'diff', '--name-only', '--no-renames', a.from).split('\n').filter(Boolean), ...git('ls-files', '-z', '--others', '--exclude-standard').split('\0').filter(Boolean)]);
-  return { approval: a, outside: changed.filter(f => !mayChange(a.flow, f)).sort(), inside: changed.filter(f => mayChange(a.flow, f)).length };
+  /* files that came in by merging another branch were changed there, not by this flow: they are named, not refused */
+  const lines = t => t.split('\n').filter(Boolean), q = ['-c', 'core.quotepath=off'], fresh = git('ls-files', '-z', '--others', '--exclude-standard').split('\0').filter(Boolean);
+  const own = new Set([...fresh, ...lines(git(...q, 'diff', '--name-only', '--no-renames', 'HEAD')), ...lines(git(...q, 'log', '--first-parent', '--no-merges', '--no-renames', '--name-only', '--format=', a.from + '..HEAD'))]), changed = uniq([...lines(git(...q, 'diff', '--name-only', '--no-renames', a.from)), ...fresh]), out = changed.filter(f => !mayChange(a.flow, f)).sort();
+  return { approval: a, outside: out.filter(f => own.has(f)), merged: out.filter(f => !own.has(f)), inside: changed.filter(f => mayChange(a.flow, f)).length };
 }
 module.exports = { build, approve, stop, gate, active, readOrder, ORDER };

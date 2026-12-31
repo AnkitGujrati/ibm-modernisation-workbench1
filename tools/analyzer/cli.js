@@ -121,10 +121,10 @@ if (['approve', 'stop', 'check'].includes(what)) {
       try {
         if (what === 'approve') { const a = F.approve(R, id, opt('by'), opt('words')); console.log('APPROVED by ' + a.by + ': ' + a.flow + ', ' + a.title + '\nOnly these programs are migrated: ' + a.programs.join(' ')); }
         if (what === 'stop') { F.stop(R, id, opt('by'), opt('words')); console.log('STOPPED: ' + id + '. Another flow can be approved now.'); }
-        if (what === 'check') { const g = F.gate(R, id); console.log('flow ' + g.approval.flow + ', approved by ' + g.approval.by + ' on ' + g.approval.on + ': ' + g.approval.programs.join(' ') + '\nfiles changed for this flow: ' + g.inside); if (g.outside.length) die('changed outside the approved flow:\n  ' + g.outside.join('\n  ')); console.log('RESULT: PASS, nothing outside this flow was changed'); }
+        if (what === 'check') { const g = F.gate(R, id); console.log('flow ' + g.approval.flow + ', approved by ' + g.approval.by + ' on ' + g.approval.on + ': ' + g.approval.programs.join(' ') + '\nfiles changed for this flow: ' + g.inside); if (g.merged.length) console.log('merged from another branch, not part of this flow: ' + g.merged.join(', ')); if (g.outside.length) die('changed outside the approved flow:\n  ' + g.outside.join('\n  ')); console.log('RESULT: PASS, nothing outside this flow was changed'); }
       } catch (e) { die(e.message); } return;
     }
-    M = F.build(R); M.active = (F.active(M) || {}).flow || '';
+    M = F.build(R); M.active = (F.active(M) || {}).flow || ''; M.rules = require('../flows/rules.js').collect(R, M);
     if (what === 'page') { const f = path.join(ROOT, 'migration/flows.html'); fs.writeFileSync(f, require('../flows/page.js').page(M, ids[0] || '')); console.log('written: migration/flows.html (' + M.flows.length + ' flows, ' + M.flows.filter(x => x.state === 'done').length + ' done)'); return; }
     if (what) die('use: flows, flows page [area], flows approve, flows stop or flows check <flow>');
     for (const f of M.flows) console.log((f.suggested ? String(f.suggested).padStart(2) : ' -') + ' ' + f.id.padEnd(9) + f.state.padEnd(8) + f.size.padEnd(7) + f.title + '\n             starts: ' + f.starts.map(s => s.text).join('; ') + '\n             ' + f.programs.join(' ') + (f.writes.length ? '   changes ' + f.writes.join(', ') : '   only reads'));
