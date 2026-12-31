@@ -1,0 +1,615 @@
+[
+ {
+  "id": "ATTSND-R01",
+  "program": "ATTSND",
+  "lines": [
+   3,
+   4,
+   15,
+   16,
+   17,
+   18,
+   19,
+   20,
+   24,
+   25,
+   26,
+   27,
+   52,
+   53
+  ],
+  "quote": [
+   "FATDAY     IF   E           K DISK",
+   "*LOVAL        SETLL     ATDAY",
+   "DAYKEY        CHAIN     ATSENT"
+  ],
+  "title": "Every recorded leave and work-from-home day is compared with what was sent before",
+  "when": "Every run, first part. ATDAY is read from the lowest key, in order of ADEMPN and ADDATE, until there is no further row (*IN90 on).",
+  "then": "For each row, look up ATSENT with the same employee and date (*IN91 on when there is none). Nothing is filtered: past and future days, weekend rows that came from outside the entry screen (ATTENT-R08) and people who are not on the people list are all handled. The program does not open ATEMP. The days of a person who was removed from the list are therefore known to HR, while the overview and the report do not show them (ATTINQ-R05, ATTRPT-R02); they cannot be deleted on the screen either, so no cancellation follows. The question about people who leave is asked in ATTENT-R03.",
+  "kind": "data access"
+ },
+ {
+  "id": "ATTSND-R02",
+  "program": "ATTSND",
+  "lines": [
+   27,
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   37,
+   39,
+   40,
+   41,
+   42,
+   43,
+   44,
+   45,
+   46,
+   47,
+   73
+  ],
+  "quote": [
+   "*IN91         IFEQ      *ON",
+   "Z-ADD     0             ASCNT",
+   "MOVEL     *BLANKS       ASSTAT",
+   "EVAL      VERB = 'Process'",
+   "WRITE     ATSENTR"
+  ],
+  "title": "A day that was never sent goes to HR as a new day, with message number 1",
+  "when": "An ATDAY row has no ATSENT row (*IN91 on).",
+  "then": "Set ASEMPN and ASDATE from the day, ASCNT = 0 and ASSTAT blank. ASTYPE and ASREAS still hold the values of the row handled before, but that has no effect: the blank status alone makes the day count as not sent. Then VERB = 'Process', ASTYPE = ADTYPE, ASREAS = ADREAS, ASSTAT = 'S', send the message with ASCNT = 1, and write the ATSENT row. All seven fields of the row are set. When ATSENT is empty, as in the first run, every day in ATDAY is sent this way, the oldest included. Java must continue with the ATSENT rows that exist when it takes over; with an empty table HR would get every day again as new, with number 1.",
+  "kind": "routing"
+ },
+ {
+  "id": "ATTSND-R03",
+  "program": "ATTSND",
+  "lines": [
+   34,
+   35,
+   36,
+   51
+  ],
+  "quote": [
+   "ASSTAT        IFNE      'S'",
+   "ADTYPE        ORNE      ASTYPE",
+   "ADREAS        ORNE      ASREAS"
+  ],
+  "title": "A day that did not change is not sent again",
+  "when": "The day has an ATSENT row with ASSTAT = 'S', and both type and reason are equal to what was last sent.",
+  "then": "No message, no change in ATSENT, not counted. Pressing Enter twice on the entry screen, which saves the same day again (ATTENT-R10), therefore sends nothing.",
+  "kind": "routing"
+ },
+ {
+  "id": "ATTSND-R04",
+  "program": "ATTSND",
+  "lines": [
+   34,
+   35,
+   36,
+   37,
+   38,
+   41,
+   42,
+   43,
+   44,
+   45,
+   48,
+   49,
+   50,
+   73
+  ],
+  "quote": [
+   "ADTYPE        ORNE      ASTYPE",
+   "ADREAS        ORNE      ASREAS",
+   "EVAL      VERB = 'Change'",
+   "UPDATE    ATSENTR"
+  ],
+  "title": "A day whose type or reason changed goes to HR as a change, with the complete new content",
+  "when": "The day has an ATSENT row with ASSTAT = 'S', and ADTYPE differs from ASTYPE or ADREAS differs from ASREAS.",
+  "then": "VERB = 'Change', ASTYPE = ADTYPE, ASREAS = ADREAS, ASCNT + 1, send, update the row. The message has the new type and the new reason, not the old ones, and does not say which of them changed. It goes out even when only the reason changed. The comparison is exact over all 30 characters: small and capital letters differ, so entering a sample day 'Family' again on the screen, which stores FAMILY (ATTENT-R13), sends a change. An extra blank in front of the reason also sends a change, although the message then reads the same as the one before.",
+  "kind": "routing"
+ },
+ {
+  "id": "ATTSND-R05",
+  "program": "ATTSND",
+  "lines": [
+   27,
+   34,
+   37,
+   39,
+   40,
+   41,
+   42,
+   43,
+   44,
+   45,
+   48,
+   49,
+   73
+  ],
+  "quote": [
+   "ASSTAT        IFNE      'S'",
+   "EVAL      VERB = 'Process'",
+   "UPDATE    ATSENTR"
+  ],
+  "title": "A day that was cancelled and entered again goes to HR as a new day, and its message number continues",
+  "when": "The day has an ATSENT row with ASSTAT = 'X', the cancellation was sent in an earlier run, and the day is in ATDAY again.",
+  "then": "VERB = 'Process', also when type and reason are the same as before. ASCNT is not set back: after number 1 (new) and 2 (cancelled) comes number 3. The existing row is updated, ASSTAT = 'S'. HR therefore gets 'new' more than once for the same person and day over time; only the message number tells them apart.",
+  "kind": "routing"
+ },
+ {
+  "id": "ATTSND-R06",
+  "program": "ATTSND",
+  "lines": [
+   55,
+   56,
+   57,
+   58,
+   59,
+   60,
+   61,
+   62,
+   63,
+   64,
+   65,
+   67,
+   68,
+   73
+  ],
+  "quote": [
+   "SNTKEY        CHAIN     ATDAY",
+   "EVAL      VERB = 'Cancel'",
+   "EVAL      ASSTAT = 'X'",
+   "UPDATE    ATSENTR"
+  ],
+  "title": "A day that was sent before and is now deleted goes to HR as a cancellation",
+  "when": "Second part of the run: an ATSENT row with ASSTAT = 'S' has no ATDAY row with the same employee and date (*IN92 on).",
+  "then": "VERB = 'Cancel', ASSTAT = 'X', ASCNT + 1, send, update the row. The message has the type and reason that were last sent, because the day itself is gone. The row is never deleted, so the history of the number is kept. The program cannot see why a day is missing: if old days were ever cleared from ATDAY, or the table were empty by mistake, HR would get a cancellation for every one of them. No program in the repository clears the table.",
+  "kind": "routing"
+ },
+ {
+  "id": "ATTSND-R07",
+  "program": "ATTSND",
+  "lines": [
+   34,
+   56,
+   57,
+   58,
+   62,
+   66,
+   67
+  ],
+  "quote": [
+   "ASSTAT        IFEQ      'S'",
+   "EVAL      ASSTAT = 'X'"
+  ],
+  "title": "Only days that count as sent can be cancelled, and each cancellation is sent once",
+  "when": "Second part of the run: an ATSENT row with ASSTAT other than 'S'.",
+  "then": "Skip the row without a message. 'X' means that the cancellation was sent already. The program itself writes only 'S' and 'X'. Any other value, for example a blank put in from outside, counts as not sent: if the day is in ATDAY, the first part sends it as new and its number continues; if the day is not in ATDAY, HR is never told.",
+  "kind": "routing"
+ },
+ {
+  "id": "ATTSND-R08",
+  "program": "ATTSND",
+  "lines": [
+   27,
+   34,
+   35,
+   36,
+   58,
+   59,
+   60
+  ],
+  "quote": [
+   "DAYKEY        CHAIN     ATSENT",
+   "SNTKEY        CHAIN     ATDAY"
+  ],
+  "title": "Only the situation at the time of the run is sent, not every step in between",
+  "when": "A day was entered, changed or deleted more than once between two runs. The job runs Monday to Friday at 20:00 (qclsrc/ATTSCHED.clle).",
+  "then": "Entered and deleted again: HR hears nothing. Changed and changed back: nothing. Changed twice: one change, with the last content. Sent before, deleted and entered again before the run: nothing when type and reason are the same, otherwise one change; no cancellation. What is entered on Saturday or Sunday waits until Monday. A run that was missed is made up for by the next one.",
+  "kind": "routing"
+ },
+ {
+  "id": "ATTSND-R09",
+  "program": "ATTSND",
+  "lines": [
+   25,
+   52,
+   56,
+   59,
+   67
+  ],
+  "quote": [
+   "READ      ATDAY",
+   "SNTKEY        CHAIN     ATDAY"
+  ],
+  "title": "Days that are entered while the job runs go with this run or with the next one",
+  "when": "A user saves or deletes days in ATTENT while the program is running.",
+  "then": "ATDAY is read row by row without locks and without a picture of one moment. A day before the current position is picked up by the next run, a later one by this run. A day that is read in the first part and deleted before the second part gets reached gives two messages in one run: new (or change) and then cancellation. A range of days that is being saved can be sent partly now and partly in the next run. No day is lost.",
+  "kind": "technical"
+ },
+ {
+  "id": "ATTSND-R10",
+  "program": "ATTSND",
+  "lines": [
+   24,
+   25,
+   26,
+   45,
+   53,
+   55,
+   56,
+   57,
+   63,
+   68
+  ],
+  "quote": [
+   "*LOVAL        SETLL     ATDAY",
+   "*LOVAL        SETLL     ATSENT",
+   "EXSR      SNDMSG"
+  ],
+  "title": "New and changed days are sent first, by employee and date; the cancellations follow",
+  "when": "A run has more than one message.",
+  "then": "First all 'Process' and 'Change' messages mixed, in ascending order of employee number and date; then all 'Cancel' messages in the same order. The queue is created without a sequence setting (qclsrc/ATTBLD.clle), so the default, first in first out, applies. When leave is moved from 14 to 15 April, HR gets the new day 15 before the cancellation of 14 and has both for a moment. Messages of one day always come in the order of their number.",
+  "kind": "output"
+ },
+ {
+  "id": "ATTSND-R11",
+  "program": "ATTSND",
+  "lines": [
+   35,
+   42,
+   77,
+   78,
+   79,
+   80,
+   81,
+   104
+  ],
+  "quote": [
+   "ASTYPE        IFEQ      'L'",
+   "EVAL      TYPTXT = 'LEAVE'",
+   "EVAL      TYPTXT = 'WFH'"
+  ],
+  "title": "Leave is sent as LEAVE; every other type is sent as WFH",
+  "when": "Every message, from ASTYPE, char(1): the type of the day, or for a cancellation the type last sent.",
+  "then": "'L' gives LEAVE. Anything else gives WFH: 'W', but also a small l, a blank or any other character, without a message. The entry screen stores only L and W (ATTENT-R07), so another value can only come from outside the programs. The attendance overview and report leave such a day out of both counts (ATTCNT-R05), so HR would have a work-from-home day that the application does not show. If such a type is then corrected to W, a change is sent whose content is the same as before. If the answer is (b): a day with another type is skipped and reported, and ATSENT is not changed; if HR already has the day with a good type, HR keeps that until the type is corrected; the rules for new, changed and cancelled days stay the same for all other days. A cancellation of a day that was earlier sent with another type still goes out, as WFH.",
+  "kind": "calculation",
+  "question": "What should HR get for a day that is neither leave nor work from home? The screen only accepts L and W, so this can only happen if someone changes the table directly. Example: a leave day is put in with a small l. Now HR is told that the person works from home, while your own overview does not count the day at all. Choose: (a) keep it as it is, HR gets work from home; or (b) do not send such a day, and report the employee number and date so that it can be corrected."
+ },
+ {
+  "id": "ATTSND-R12",
+  "program": "ATTSND",
+  "lines": [
+   31,
+   73,
+   93,
+   94,
+   95,
+   96
+  ],
+  "quote": [
+   "ADD       1             ASCNT",
+   "'<BODID>'",
+   "%EDITC(ASEMPN:'X') + '-' + %EDITC(ASDATE:'X')",
+   "%EDITC(ASCNT:'X')"
+  ],
+  "title": "Each message has its own number, made of employee, date and a counter for that day",
+  "when": "Every message.",
+  "then": "ASCNT, packed(5:0), goes up by 1 before the message is built. The number is ASEMPN with 7 digits, ASDATE with 8 digits and ASCNT with 5 digits, all with leading zeros and hyphens between them, for example 0001001-20260414-00002 for the second message about employee 1001 on 14 April 2026. The counter runs over new, changed and cancelled together and is never set back. It is the only thing in the message that shows which of two messages about a day is the later one. A number can be used twice after a run that broke off (ATTSND-R21) or when two runs overlap (ATTSND-R23).",
+  "kind": "calculation"
+ },
+ {
+  "id": "ATTSND-R13",
+  "program": "ATTSND",
+  "lines": [
+   14,
+   73,
+   74
+  ],
+  "quote": [
+   "PCOUNT            5 0",
+   "ADD       1             ASCNT",
+   "ADD       1             PCOUNT"
+  ],
+  "title": "A counter above 99,999 starts again at zero without a message",
+  "when": "ASCNT or PCOUNT is 99999 and 1 is added.",
+  "then": "Both are 5 digits. Fixed-format ADD drops the high digit, so 99999 + 1 gives 00000 (compiler default TRUNCNBR(*YES); ATTBLD sets nothing else). ASCNT gets there only after 100,000 messages about one day of one person. PCOUNT gets there only when one run sends 100,000 messages, for example a first run with 508 people who each have all 197 working days of the period; only the number in the job message would be wrong, all messages are sent. Not asked as a question, because neither is expected; Java copies it.",
+  "kind": "calculation"
+ },
+ {
+  "id": "ATTSND-R14",
+  "program": "ATTSND",
+  "lines": [
+   22,
+   76,
+   84,
+   85,
+   86,
+   87,
+   88,
+   89,
+   90,
+   91,
+   92
+  ],
+  "quote": [
+   "Z-ADD     *DATE         TODAY             8 0",
+   "TIME                    NOW",
+   "EVAL      NUM8 = %EDITC(TODAY:'X')",
+   "DAYTXT + 'T' +"
+  ],
+  "title": "The creation date in the message is probably in the wrong order",
+  "when": "Every message.",
+  "then": "TODAY = *DATE, the job date as 8 digits, taken once at the start. The program then uses positions 1-4 as year, 5-6 as month and 7-8 as day. That is right only if *DATE is yyyymmdd, and this source has no DATEDIT(*YMD); the six other programs in the repository that use *DATE do have it (CRDCHKR, GLPOST, INVCNT, INVPOST, ORDINV, POLATE). Without it RPG gives month, day, year: 31 December 2026 is 12312026, and the message says `1231-20-26T20:00:05` instead of `2026-12-31T20:00:05`. Only a default control specification on the IBM i, which the repository does not show, could change that; the programs have not been compiled yet (ATTENDANCE-README.md), so the IBM i test must confirm it. The emulator always takes the job date as it is given, normally yyyymmdd, so it does not show the fault by itself; with job date 12312026 it does. The time is NOW, hhmmss, the local time of the system, read again for every message, without a time zone; many messages can have the same second. Because the date is taken once and the time each time, a run that goes past midnight writes the old date with the new time, so a later message looks almost a day older. If the answer is (b), date and time are read together for each message, which also solves this, and the date last sent (ATTSND-R15) is stored as yyyymmdd. The date of the leave day itself (ATTSND-R16) is not affected.",
+  "kind": "calculation",
+  "question": "The date on which a message was made probably goes out in the wrong order. A message made on 31 December 2026 at 20:00:05 says 1231-20-26 as its date, which is not a real date, so HR may refuse the message or ignore the field. The leave date in the message is right. This follows from the program text and has not been seen on a real IBM i yet. Choose: (a) keep it exactly as it is, 1231-20-26; or (b) send the real date and time, 2026-12-31 and 20:00:05."
+ },
+ {
+  "id": "ATTSND-R15",
+  "program": "ATTSND",
+  "lines": [
+   4,
+   22,
+   42,
+   43,
+   44,
+   47,
+   49,
+   62,
+   64,
+   75
+  ],
+  "quote": [
+   "EVAL      ASTYPE = ADTYPE",
+   "EVAL      ASREAS = ADREAS",
+   "Z-ADD     TODAY         ASLAST"
+  ],
+  "title": "For each day the program remembers what was last sent and when",
+  "when": "A message was put on the queue.",
+  "then": "One ATSENT row for each employee and date: ASTYPE and ASREAS as sent (unchanged by a cancellation), ASSTAT 'S' or 'X', ASCNT, and ASLAST = the job date. Reasons are stored as in ATDAY, including blanks in front. Because of the date order described in ATTSND-R14, ASLAST probably holds 12312026 instead of 20261231, although the table describes it as yyyymmdd. No program reads ASLAST. Rows written before a correction would keep the old order. Earlier contents of a day are not kept.",
+  "kind": "data update"
+ },
+ {
+  "id": "ATTSND-R16",
+  "program": "ATTSND",
+  "lines": [
+   97,
+   98,
+   99,
+   100,
+   101,
+   102,
+   103,
+   104
+  ],
+  "quote": [
+   "%EDITC(ASEMPN:'X') + '</EmployeeID>'",
+   "EVAL      NUM8 = %EDITC(ASDATE:'X')",
+   "'<Date>' + DAYTXT"
+  ],
+  "title": "The message names the employee with seven digits and the day as year-month-day",
+  "when": "Every message.",
+  "then": "The employee number has leading zeros: 1001 is sent as 0001001, while the attendance screens and report show 1001 (ATTRPT-R10). The name and department are not sent. The day is ASDATE, always stored as yyyymmdd, with hyphens: 20260414 becomes 2026-04-14. The program does not check that it is a real date; days from the entry screen always are (ATTENT-R04). A row with date 0, only possible from outside, would be sent as 0000-00-00. It is always a whole day; there are no hours or half days.",
+  "kind": "output"
+ },
+ {
+  "id": "ATTSND-R17",
+  "program": "ATTSND",
+  "lines": [
+   36,
+   43,
+   105,
+   106
+  ],
+  "quote": [
+   "%TRIM(ASREAS) + '</Reason></Attendance>'"
+  ],
+  "title": "The reason is sent as it was entered, also when it contains signs that make the message unreadable",
+  "when": "Every message, from ASREAS char(30): the reason of the day, or for a cancellation the reason last sent.",
+  "then": "Blanks before and after the text are removed, blanks inside stay. An empty reason gives an empty element, `<Reason></Reason>`. The entry screen accepts every character (ATTENT-R02), and the program does not translate the signs that have a meaning in XML: with & or < in the reason the text is not valid XML. The same reason is in the later cancellation, so that cannot be read either. ATSENT still says 'S' and the day is not sent again until it changes. If the answer is (b): & becomes `&amp;`, < becomes `&lt;` and > becomes `&gt;`; a reader of XML turns them back into the original text; the longest message is then 366 + 30 x 4 = 486 characters, which still fits in 500; ATSENT keeps the reason as entered. The reason, for example SICK, leaves the application here in readable text; who may see reasons is asked in ATTENT-R01.",
+  "kind": "output",
+  "question": "A reason can contain a sign that HR's system cannot read, such as & or <. Example: leave with reason R&D DAY. The program sends the & as it is, the message is then not valid XML, and HR's system will probably refuse it, while this application notes the day as sent. HR never gets that leave. Choose: (a) keep it as it is; or (b) write such signs in the way XML requires, so that HR reads R&D DAY."
+ },
+ {
+  "id": "ATTSND-R18",
+  "program": "ATTSND",
+  "lines": [
+   38,
+   40,
+   61,
+   82,
+   83,
+   93,
+   94,
+   95,
+   96,
+   100,
+   101,
+   103,
+   104,
+   105,
+   107,
+   108
+  ],
+  "quote": [
+   "EVAL      MSG = '<' + %TRIM(VERB) + 'Attendance>' +",
+   "'<ApplicationArea><Sender>ATTAPP</Sender>'",
+   "'</ApplicationArea><DataArea>'",
+   "'</DataArea></'"
+  ],
+  "title": "Every message is one line of text in a fixed form that starts and ends with the kind of message",
+  "when": "Every message.",
+  "then": "In this order, without line breaks or blanks between the parts: `<ProcessAttendance><ApplicationArea><Sender>ATTAPP</Sender><CreationDateTime>..</CreationDateTime><BODID>..</BODID></ApplicationArea><DataArea><Process/><Attendance><EmployeeID>..</EmployeeID><Date>..</Date><Type>..</Type><Reason>..</Reason></Attendance></DataArea></ProcessAttendance>`. For the other kinds Process is replaced by Change or Cancel in all three places. The sender is always ATTAPP. There is no XML declaration, namespace or version. ATTENDANCE-README.md says it is an example in the style of STAR, not an official STAR message; the repository has no description of what the HR system accepts.",
+  "kind": "output"
+ },
+ {
+  "id": "ATTSND-R19",
+  "program": "ATTSND",
+  "lines": [
+   5,
+   6,
+   9,
+   10,
+   11,
+   12,
+   109
+  ],
+  "quote": [
+   "D MSG             S            500A",
+   "D MSGLEN          S              5P 0",
+   "EVAL      MSGLEN = %LEN(%TRIMR(MSG))"
+  ],
+  "title": "A message is at most 366 characters long, so nothing is cut off",
+  "when": "Every message.",
+  "then": "MSGLEN is the length without the blanks at the end, and only that many characters are put on the queue. The longest case, a new leave day with a reason of 30 characters, is 366; an empty reason gives 336 for new leave. The field and the queue (qclsrc/ATTBLD.clle, MAXLEN 500) both hold 500. VERB (10), TYPTXT (5), DAYTXT (10) and NUM8 (8) are large enough for their values. The text is in the character set of the job (EBCDIC) and the queue does not say which one, so the receiver must know it; the repository does not show it.",
+  "kind": "calculation"
+ },
+ {
+  "id": "ATTSND-R20",
+  "program": "ATTSND",
+  "lines": [
+   7,
+   8,
+   44,
+   110,
+   111,
+   112,
+   113,
+   114
+  ],
+  "quote": [
+   "INZ('ATHRQ')",
+   "INZ('*LIBL')",
+   "CALL      'QSNDDTAQ'"
+  ],
+  "title": "Sent means put on the queue; whether HR received it is not checked",
+  "when": "The message is ready.",
+  "then": "Call the IBM program QSNDDTAQ with queue ATHRQ, library *LIBL, the length and the text. The first ATHRQ in the library list of the job is used; ATTSNDC adds ATTDTA at the end of the list. The day counts as sent as soon as the call returns. No program in the repository reads the queue or handles an answer, so a message that HR refuses, or that is lost after this point, is not noticed. The queue is created without FORCE(*YES), so after a system crash messages that were not yet read can be gone while ATSENT says 'S'. There is no function to send a day again; only a change of the day, or a change in ATSENT by hand, does that.",
+  "kind": "technical"
+ },
+ {
+  "id": "ATTSND-R21",
+  "program": "ATTSND",
+  "lines": [
+   42,
+   43,
+   44,
+   45,
+   46,
+   47,
+   48,
+   49,
+   50,
+   61,
+   62,
+   63,
+   64,
+   73,
+   110
+  ],
+  "quote": [
+   "EXSR      SNDMSG",
+   "WRITE     ATSENTR",
+   "UPDATE    ATSENTR"
+  ],
+  "title": "The message goes out before the program notes that it was sent, so a stop in between leaves HR and the application different",
+  "when": "The run breaks off after the message is on the queue and before the ATSENT row is written or updated.",
+  "then": "There is no commit that covers both. The next run compares with the old ATSENT row, or with none. (1) The day is still the same: the same message goes out again, with the same number and a new creation time. (2) The day was changed in between: a message with the same number but other content; a receiver that ignores numbers it already knows drops the right one. (3) A new day was deleted in between: there is no ATSENT row, so no cancellation is ever sent and HR keeps a day that does not exist. (4) A change was changed back in between, or a cancelled day was entered again with the same content: ATSENT equals the day, so nothing is sent and HR keeps the wrong content or the cancellation. It concerns at most one day for each stop; all days before it are complete. A stop before the message goes out does no harm: the next run sends it. If the answer is (b): Java first saves the ATSENT row together with the complete message, then puts the message on the queue, and the next run first sends what was saved but not sent, unchanged. A number then always has one content.",
+  "kind": "technical",
+  "question": "The program first sends a message and only then notes that it was sent. If the job breaks off exactly in between, which is rare, the next run does not know about that message. Example: new leave for 14 April goes to HR, the job breaks off, and the next day the user deletes that leave. HR is never told and keeps leave that no longer exists. If nothing changed in the meantime, HR gets the same message twice. Choose: (a) keep it as it is; or (b) note it first and then send it: HR always ends up with the right days; a message can still arrive twice after a break, but then it is exactly the same one, with the same number."
+ },
+ {
+  "id": "ATTSND-R22",
+  "program": "ATTSND",
+  "lines": [
+   25,
+   27,
+   47,
+   49,
+   52,
+   56,
+   59,
+   64,
+   67,
+   110
+  ],
+  "quote": [
+   "CHAIN     ATSENT                             91",
+   "CALL      'QSNDDTAQ'",
+   "READ      ATDAY                                  90"
+  ],
+  "title": "Any error stops the run; the next run sends what is left",
+  "when": "A table cannot be read or written, the queue is missing or full, or an ATSENT row stays locked by another job.",
+  "then": "The indicators report only \"end of table\" and \"not found\"; errors are not handled, and neither does ATTSNDC, so the job stops at that day. The days before it are sent and noted; the days after it, and all cancellations if the first part was not finished, are not sent. Each ATSENT row is locked while it is handled; a row held by someone else is waited for (60 seconds by default) and then the program stops. When the cause is gone, the next run sends everything that is left. If it is not gone, every run stops at the same day and all later days wait. Nobody is told by the program; ATTSNDC line 9, the message with the number, is then not reached.",
+  "kind": "technical"
+ },
+ {
+  "id": "ATTSND-R23",
+  "program": "ATTSND",
+  "lines": [
+   27,
+   28,
+   45,
+   46,
+   47,
+   48,
+   49,
+   56,
+   64
+  ],
+  "quote": [
+   "DAYKEY        CHAIN     ATSENT                             91",
+   "WRITE     ATSENTR"
+  ],
+  "title": "Two runs at the same time can send a new day twice, and one of them stops",
+  "when": "ATTSNDC is started by hand while the scheduled job is running, or is started twice.",
+  "then": "Nothing prevents it. For a day that has an ATSENT row, the second run waits for the row lock, then sees the new content and sends nothing. For a new day neither run finds a row, so both send 'new' with number 1; the second WRITE breaks the unique key (ASEMPN, ASDATE) and that run stops with a run-time error, while the other one goes on. HR gets one day twice, with the same number. With answer (b) in ATTSND-R21 the row is saved first, so the second run stops before it sends anything twice.",
+  "kind": "technical"
+ },
+ {
+  "id": "ATTSND-R24",
+  "program": "ATTSND",
+  "lines": [
+   13,
+   14,
+   21,
+   74
+  ],
+  "quote": [
+   "*ENTRY        PLIST",
+   "Z-ADD     0             PCOUNT",
+   "ADD       1             PCOUNT"
+  ],
+  "title": "The job reports how many messages were sent, also when there were none",
+  "when": "Every run that ends normally.",
+  "then": "PCOUNT, packed(5:0), is set to 0 at the start, whatever the caller passes, and goes up by 1 for each message, just before it is put on the queue. ATTSNDC shows it with leading zeros: 'Messages sent to HR: 00012', or 00000 when nothing changed. New, changed and cancelled are not counted separately, and nothing says which days were sent. No status is returned; after an error there is no number at all (ATTSND-R22).",
+  "kind": "output"
+ },
+ {
+  "id": "ATTSND-R25",
+  "program": "ATTSND",
+  "lines": [
+   34,
+   35,
+   36,
+   58,
+   59,
+   60,
+   69,
+   70
+  ],
+  "quote": [
+   "SETON",
+   "RETURN"
+  ],
+  "title": "Running the job again right away sends nothing",
+  "when": "The program is run again after a normal end, and no day was changed.",
+  "then": "Every day in ATDAY equals its ATSENT row and no sent day is missing, so there are no messages and PCOUNT is 0. LR is set on at the end, so the files are closed and all fields start fresh at the next call. The job can safely be started again after a problem, except for the one case in ATTSND-R21.",
+  "kind": "technical"
+ }
+]
