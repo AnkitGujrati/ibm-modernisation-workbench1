@@ -1,0 +1,269 @@
+[
+ {
+  "id": "VNDLST-R01",
+  "program": "VNDLST",
+  "lines": [
+   5,
+   6,
+   11,
+   12,
+   17,
+   19
+  ],
+  "quote": [
+   "PARM                    PALL              1",
+   "VMSTAT        IFEQ      'A'",
+   "PALL          OREQ      'Y'",
+   "WRITE     VNDLIN"
+  ],
+  "title": "Only active vendors are listed, unless all vendors are asked for",
+  "when": "For each VENDMAST row: VMSTAT = 'A', or the parameter PALL, char(1), = 'Y'.",
+  "then": "Print one line VNDLIN. With PALL = 'Y' every status is listed, including 'H' (hold), blank and unknown values. Any other value of PALL, including blank and lower case 'y', means active vendors only; it is not checked and gives no message. The menu (MAINMNU lines 32 and 62) always passes 'N'.",
+  "kind": "validation",
+  "question": "The program can list all vendors, but the menu always asks for active vendors only and nothing in the repository asks for all. Does anyone use the full list, and should the Java version offer that choice?"
+ },
+ {
+  "id": "VNDLST-R02",
+  "program": "VNDLST",
+  "lines": [
+   11,
+   12,
+   19,
+   20
+  ],
+  "quote": [
+   "VMSTAT        IFEQ      'A'",
+   "PALL          OREQ      'Y'",
+   "READ      VENDMAST"
+  ],
+  "title": "A vendor that is not active is left out without a message",
+  "when": "VMSTAT is not 'A' (for example 'H', blank or lower case 'a') and PALL is not 'Y'.",
+  "then": "No line is printed, VMBAL is not added to TOTAL, and reading continues with the next row. The report does not say how many vendors or what amount was left out, and the heading is the same for both selections.",
+  "kind": "routing",
+  "question": "From the menu, 'Total owed' leaves out money owed to vendors on hold, and the report does not say so. A reader could take it for everything the company owes. Keep it as it is, state the selection on the report, or include vendors on hold in the total?"
+ },
+ {
+  "id": "VNDLST-R03",
+  "program": "VNDLST",
+  "lines": [
+   2,
+   8,
+   9,
+   10,
+   20,
+   21
+  ],
+  "quote": [
+   "FVENDMAST  IF   E           K DISK",
+   "*LOVAL        SETLL     VENDMAST",
+   "READ      VENDMAST",
+   "*IN90         DOWEQ     *OFF"
+  ],
+  "title": "Vendors are listed in order of vendor number, from the first to the last",
+  "when": "Every run.",
+  "then": "Start before the lowest key and read VENDMAST in ascending VMVEND, packed(5:0), numeric order, until there is no further row (*IN90 on). VMVEND is unique, so each vendor appears at most once. The table is opened for input only: rows are not locked, so a balance changed by APMTCH or APPAY during the run may or may not be in the report.",
+  "kind": "data access"
+ },
+ {
+  "id": "VNDLST-R04",
+  "program": "VNDLST",
+  "lines": [
+   3,
+   17
+  ],
+  "quote": [
+   "FVNDRPT    O    E             PRINTER",
+   "WRITE     VNDLIN"
+  ],
+  "title": "Each line shows the vendor number, name, status and amount owed",
+  "when": "A vendor is selected.",
+  "then": "The fields go unchanged from the row to the line, because VENDMAST and VNDLIN use the same names. Layout (VNDRPT.prtf lines 14 to 18), one line further down each time: VMVEND, 5 digits, columns 2-6, leading zeros blank and no sign (edit code Z; number 0 prints blank); VMNAME, 30 characters, columns 18-47; VMSTAT, 1 character, column 51, the code itself; VMBAL, 11 digits with 2 decimals, columns 60-74 (edit code J: thousands separators, no leading zeros, a zero balance prints as .00, a minus sign after the number in column 74). The largest amount 999,999,999.99 fits. No rounding.",
+  "kind": "output"
+ },
+ {
+  "id": "VNDLST-R05",
+  "program": "VNDLST",
+  "lines": [
+   4,
+   18
+  ],
+  "quote": [
+   "D Total           S             13P 2",
+   "ADD       VMBAL         TOTAL"
+  ],
+  "title": "The total adds up the amounts owed of the listed vendors only",
+  "when": "After the line of a selected vendor is printed.",
+  "then": "TOTAL = TOTAL + VMBAL. TOTAL is packed(13:2) and starts at 0; VMBAL is packed(11:2). Both have 2 decimals, so nothing is rounded or cut off behind the decimal point.",
+  "kind": "calculation"
+ },
+ {
+  "id": "VNDLST-R06",
+  "program": "VNDLST",
+  "lines": [
+   17,
+   18
+  ],
+  "quote": [
+   "WRITE     VNDLIN",
+   "ADD       VMBAL         TOTAL"
+  ],
+  "title": "A negative amount lowers the total",
+  "when": "A selected vendor has VMBAL < 0.",
+  "then": "The line is printed like any other, with a minus sign after the amount, and the total goes down by that amount. The total is therefore a net amount and can itself be negative. Example: 100.25 and 30.10- give 70.15. Vendors with a balance of 0 are listed too. There is no message and no separate total of negative amounts.",
+  "kind": "calculation"
+ },
+ {
+  "id": "VNDLST-R07",
+  "program": "VNDLST",
+  "lines": [
+   4,
+   18
+  ],
+  "quote": [
+   "D Total           S             13P 2",
+   "ADD       VMBAL         TOTAL"
+  ],
+  "title": "A total that is too large loses its first digits without a message",
+  "when": "TOTAL + VMBAL is above 99,999,999,999.99 or below -99,999,999,999.99.",
+  "then": "Fixed-format ADD keeps only the 13 lowest digits and the run continues, under the compiler default TRUNCNBR(*YES); the repository does not show the compile options. Example: 101 vendors of 999,999,999.99 give 999,999,998.99 instead of 100,999,999,998.99. It takes at least 101 vendors with very large balances.",
+  "kind": "calculation",
+  "question": "If the total passes 99,999,999,999.99 the report now shows a wrong, much smaller total without a message. This is unlikely, but should the Java version stop with an error, or show the full amount?"
+ },
+ {
+  "id": "VNDLST-R08",
+  "program": "VNDLST",
+  "lines": [
+   4,
+   21,
+   22,
+   23
+  ],
+  "quote": [
+   "Z-ADD     TOTAL         RNTOT",
+   "WRITE     VNDTOT"
+  ],
+  "title": "The report ends with one total line",
+  "when": "All vendors have been read.",
+  "then": "RNTOT = TOTAL, 13 digits with 2 decimals, so no digits are lost. Print VNDTOT two lines below the last line printed (VNDRPT.prtf lines 19 to 21): 'Total owed' in column 2 and RNTOT in columns 14-31, edit code J, minus sign after the number in column 31. The total is not below the 'Amount owed' column. The number of vendors is not printed.",
+  "kind": "output"
+ },
+ {
+  "id": "VNDLST-R09",
+  "program": "VNDLST",
+  "lines": [
+   3,
+   7
+  ],
+  "quote": [
+   "FVNDRPT    O    E             PRINTER",
+   "WRITE     VNDHDR"
+  ],
+  "title": "The report starts with a heading that shows the job date and page number",
+  "when": "Every run, before the first vendor is read.",
+  "then": "Print VNDHDR (VNDRPT.prtf lines 2 to 13). Line 3: 'Vendor listing' in column 2; the date at column 60, edit code Y; 'Page' in column 75; the page number, 4 digits without an edit code, so with leading zeros, at column 80. Line 5: 'Vendor number' in column 2, 'Vendor name' in 18, 'Status' in 51 and 'Amount owed' in 60. The first vendor is on line 7. DATE is the job date with a two-digit year, in the date order of the job, which the repository does not show; it can differ from today's date.",
+  "kind": "output"
+ },
+ {
+  "id": "VNDLST-R10",
+  "program": "VNDLST",
+  "lines": [
+   3,
+   13,
+   14,
+   15,
+   16,
+   17
+  ],
+  "quote": [
+   "OFLIND(*IN80)",
+   "*IN80         IFEQ      *ON",
+   "WRITE     VNDHDR",
+   "MOVE      *OFF          *IN80"
+  ],
+  "title": "When a page is full, the next listed vendor starts a new page with the headings",
+  "when": "A vendor is selected and *IN80 is on, which the system sets when a line is printed on the overflow line of the page.",
+  "then": "Print VNDHDR first, which moves to line 3 of a new page with the next page number, set *IN80 off, then print the vendor. Vendors that are not selected never start a page, so there is no page with headings only. No subtotal is printed per page. With the IBM default of 66 lines and overflow at line 60, a page holds 54 vendors (lines 7 to 60).",
+  "kind": "output",
+  "question": "The number of lines per page is set when the report object is created, and the repository has no create command or print settings for VNDRPT. Which page length and overflow line are used now, and should the Java report keep the same page breaks?"
+ },
+ {
+  "id": "VNDLST-R11",
+  "program": "VNDLST",
+  "lines": [
+   13,
+   21,
+   22,
+   23
+  ],
+  "quote": [
+   "*IN80         IFEQ      *ON",
+   "WRITE     VNDTOT"
+  ],
+  "title": "The total stays on the last page, even when that page is full",
+  "when": "The last listed vendor fills the page, so *IN80 is on when the reading ends.",
+  "then": "*IN80 is not checked before VNDTOT, so no new headings are printed. The total is printed two lines below the last vendor; with the IBM default page (66 lines, overflow at 60) that is line 62 of the same page.",
+  "kind": "output"
+ },
+ {
+  "id": "VNDLST-R12",
+  "program": "VNDLST",
+  "lines": [
+   4,
+   7,
+   9,
+   10,
+   21,
+   22,
+   23
+  ],
+  "quote": [
+   "WRITE     VNDHDR",
+   "*IN90         DOWEQ     *OFF",
+   "WRITE     VNDTOT"
+  ],
+  "title": "With no vendors to list, the report has only headings and a zero total",
+  "when": "VENDMAST is empty, or no vendor meets the selection.",
+  "then": "The heading is printed, no vendor line, and a total of 0, shown as .00. There is no message such as 'no vendors found'.",
+  "kind": "output"
+ },
+ {
+  "id": "VNDLST-R13",
+  "program": "VNDLST",
+  "lines": [
+   2,
+   4,
+   24,
+   25
+  ],
+  "quote": [
+   "FVENDMAST  IF   E           K DISK",
+   "SETON                                        LR",
+   "RETURN"
+  ],
+  "title": "Each run is a new report and changes no data",
+  "when": "The program ends normally.",
+  "then": "LR is set on, so the files are closed and TOTAL starts at 0 on the next call. VENDMAST is never written, so running it twice gives two separate reports, the same if the balances did not change, each starting its own page numbers. Nothing is returned to the caller.",
+  "kind": "technical"
+ },
+ {
+  "id": "VNDLST-R14",
+  "program": "VNDLST",
+  "lines": [
+   5,
+   6,
+   7,
+   9,
+   12,
+   20
+  ],
+  "quote": [
+   "*ENTRY        PLIST",
+   "PARM                    PALL              1",
+   "PALL          OREQ      'Y'"
+  ],
+  "title": "The caller must say which vendors to list, and errors are not handled",
+  "when": "The program is called without PALL, or reading or printing fails.",
+  "then": "The program does not check how many parameters it received and has no default for PALL; using PALL when it was not passed is a run-time error. The indicator on READ reports only the end of the table, and there is no error routine. After an error the report can stop halfway, with headings and some vendors but no total. No data needs to be repaired.",
+  "kind": "technical"
+ }
+]
