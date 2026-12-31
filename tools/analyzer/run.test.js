@@ -48,7 +48,7 @@ test('a date is kept in the record; a program that uses it stops', () => { asser
 
 /* ---- text functions, start values and data queues ---- */
 test('a message is built with text functions and put on a data queue', () => {
-  const src = ["     D MSG             S            40A   INZ('ab')", "     D N               S              5P 0 INZ(42)", "     D LEN             S              5P 0", "     D Q               S             10A   INZ('MYQ')", "     D L               S             10A   INZ('*LIBL')",
+  const src = ["     D MSG             S             40A   INZ('ab')", "     D N               S              5P 0 INZ(42)", "     D LEN             S              5P 0", "     D Q               S             10A   INZ('MYQ')", "     D L               S             10A   INZ('*LIBL')",
     '     C                   EVAL      MSG = %TRIM(MSG) + %EDITC(N:\'X\') +', "     C                             %SUBST('xyz':2:1)", '     C                   EVAL      LEN = %LEN(%TRIMR(MSG))', C('', 'CALL', "'QSNDDTAQ'", ''), C('', 'PARM', '', 'Q'), C('', 'PARM', '', 'L'), C('', 'PARM', '', 'LEN'), C('', 'PARM', '', 'MSG'), C('', 'SETON', '', '').padEnd(70) + 'LR'].join('\n');
   const m = new Machine(new Map([['T', src]]), dds, new Map(), '20261224'); m.call('T', []); assert.deepEqual(m.queued, [{ queue: 'MYQ', library: '*LIBL', text: 'ab00042y' }]);
   const bad = new Machine(new Map([['T', src.replace("'xyz':2:1", "'xyz':3:2")]]), dds, new Map(), '20261224'); assert.throws(() => bad.call('T', []), /RNX0100/);
