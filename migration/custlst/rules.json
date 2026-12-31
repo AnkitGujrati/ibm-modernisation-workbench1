@@ -1,0 +1,388 @@
+[
+ {
+  "id": "CUSTLST-R01",
+  "program": "CUSTLST",
+  "lines": [
+   2,
+   9,
+   10,
+   11,
+   24,
+   26
+  ],
+  "quote": [
+   "FCUSTML1   IF   E           K DISK",
+   "*IN90         DOWEQ     *OFF",
+   "WRITE     CUSLIN"
+  ],
+  "title": "Every customer is listed, whatever the status or balance",
+  "when": "For each row of CUSTMAST, read through CUSTML1.",
+  "then": "Print one line CUSLIN. CMSTAT is not tested: active 'A', on hold 'H', closed 'C', blank and unknown values are all listed, and their balances are all counted. Customers with a balance of 0 are listed too. CUSTML1 has no select or omit, so no row is left out there either. The report has no choice of region or status; the menu (MAINMNU line 60) passes nothing.",
+  "kind": "data access"
+ },
+ {
+  "id": "CUSTLST-R02",
+  "program": "CUSTLST",
+  "lines": [
+   2,
+   9,
+   10,
+   11,
+   26,
+   27
+  ],
+  "quote": [
+   "*LOVAL        SETLL     CUSTML1",
+   "READ      CUSTML1"
+  ],
+  "title": "Customers are listed by sales region, and by customer number within a region",
+  "when": "Every run.",
+  "then": "Start before the lowest key and read CUSTML1 (key CMREGN char(3), then CMCUST packed(7:0); CUSTML1.lf lines 3 and 4) in ascending order until there is no further row (*IN90 on). CMCUST is unique in CUSTMAST, so the order is fixed and each customer appears once. Regions sort by their IBM i character code (EBCDIC), unless the create command, which the repository does not show, says otherwise: blank first, then small letters, capitals, digits. So EST comes before 001; a plain Java sort would give the opposite. The file is opened for input only: rows are not locked, so a name, status or balance changed by CUSTMNT, CUSTBAL or ARDUNN during the run may or may not be in the report. No program in the repository changes the region of a customer.",
+  "kind": "data access"
+ },
+ {
+  "id": "CUSTLST-R03",
+  "program": "CUSTLST",
+  "lines": [
+   3,
+   24
+  ],
+  "quote": [
+   "FCUSRPT    O    E             PRINTER",
+   "WRITE     CUSLIN"
+  ],
+  "title": "Each line shows the customer number, name, region, status and open balance",
+  "when": "For every customer, after the region and page checks.",
+  "then": "The fields go unchanged from the row to the line, because CUSTMAST and CUSLIN use the same names. Layout (CUSRPT.prtf lines 15 to 20), one line further down each time: CMCUST, 7 digits, columns 2-8, leading zeros blank and no sign (edit code Z; number 0 prints blank, and a negative number would look like the positive one); CMNAME, 30 characters, columns 20-49; CMREGN, 3 characters, columns 53-55, on every line; CMSTAT, 1 character, column 68, the code itself; CMBAL, 11 digits with 2 decimals, columns 77-91 (edit code J: thousands separators, no leading zeros, a zero balance prints as .00, a minus sign after the number in column 91). The largest balance 999,999,999.99 fits. No rounding. The title 'Open balance' is in columns 77-88 and the amounts end in column 90, so small amounts stand partly to the right of the title.",
+  "kind": "output"
+ },
+ {
+  "id": "CUSTLST-R04",
+  "program": "CUSTLST",
+  "lines": [
+   5,
+   25
+  ],
+  "quote": [
+   "D RgnBal          S             13P 2",
+   "ADD       CMBAL         RGNBAL"
+  ],
+  "title": "The region total adds up the open balances of the customers listed",
+  "when": "After the line of each customer is printed.",
+  "then": "RGNBAL = RGNBAL + CMBAL. RGNBAL is packed(13:2) and starts at 0; CMBAL is packed(11:2). Both have 2 decimals, so nothing is rounded or cut off behind the decimal point.",
+  "kind": "calculation"
+ },
+ {
+  "id": "CUSTLST-R05",
+  "program": "CUSTLST",
+  "lines": [
+   4,
+   7,
+   13,
+   14,
+   15,
+   16,
+   17,
+   18,
+   19,
+   35,
+   36,
+   37,
+   38
+  ],
+  "quote": [
+   "CMREGN        IFNE      SAVRGN",
+   "FIRST         IFEQ      'N'",
+   "MOVE      CMREGN        SAVRGN",
+   "MOVE      SAVRGN        RCREGN",
+   "Z-ADD     RGNBAL        RCRTOT",
+   "WRITE     CUSRGN"
+  ],
+  "title": "When the region changes, the total of the previous region is printed first",
+  "when": "CMREGN of the customer just read differs from SAVRGN, char(3), and FIRST = 'N', so a region was started before.",
+  "then": "Before the customer is printed, print CUSRGN with RCREGN = SAVRGN (the previous region) and RCRTOT = RGNBAL, 13 digits with 2 decimals, so no digits are lost. Then SAVRGN = CMREGN and FIRST = 'N'. For the first region other than blank, FIRST is still 'Y' (its start value): no total is printed, only SAVRGN and FIRST are set. Regions are compared character by character: 'EST' and 'est' are two regions. Layout (CUSRPT.prtf lines 21 to 25), two lines below the last customer: 'Region' in column 2, the region code in columns 10-12, 'Region total' in column 16, the amount in columns 30-47, edit code J, minus sign in column 47. The amount is not below the 'Open balance' column. The first customer of the next region follows on the very next line, without an empty line. There is no region name and no number of customers.",
+  "kind": "routing"
+ },
+ {
+  "id": "CUSTLST-R06",
+  "program": "CUSTLST",
+  "lines": [
+   14,
+   18,
+   28,
+   29,
+   30,
+   36,
+   37,
+   38
+  ],
+  "quote": [
+   "FIRST         IFEQ      'N'",
+   "EXSR      RGNTOT",
+   "WRITE     CUSRGN"
+  ],
+  "title": "After the last customer the total of the last region is printed",
+  "when": "All customers have been read and FIRST = 'N', so at least one customer has a region other than blank.",
+  "then": "Print CUSRGN for SAVRGN with RGNBAL, in the same way as at a change of region. With one region only, this is the only region total and it is equal to the final total. Example: EST with 1.00 and 2.00 gives region total 3.00 and total 3.00.",
+  "kind": "routing"
+ },
+ {
+  "id": "CUSTLST-R07",
+  "program": "CUSTLST",
+  "lines": [
+   5,
+   6,
+   39,
+   40
+  ],
+  "quote": [
+   "ADD       RGNBAL        TOTBAL",
+   "Z-ADD     0             RGNBAL"
+  ],
+  "title": "Each printed region total is added to the final total, and the next region starts at zero",
+  "when": "Each time a region total is printed (subroutine RGNTOT).",
+  "then": "After CUSRGN is written: TOTBAL = TOTBAL + RGNBAL, both packed(13:2), no rounding; then RGNBAL = 0. This is the only place where TOTBAL changes. The final total is therefore the sum of the printed region totals, not of the customer lines.",
+  "kind": "calculation"
+ },
+ {
+  "id": "CUSTLST-R08",
+  "program": "CUSTLST",
+  "lines": [
+   4,
+   5,
+   7,
+   13,
+   14,
+   17,
+   18,
+   25
+  ],
+  "quote": [
+   "D SavRgn          S              3A",
+   "D First           S              1A   INZ('Y')",
+   "CMREGN        IFNE      SAVRGN",
+   "ADD       CMBAL         RGNBAL"
+  ],
+  "title": "Balances of customers without a region are counted in the first region that follows",
+  "when": "The first rows have a blank CMREGN, and later rows have a region.",
+  "then": "Blank sorts first, and SAVRGN also starts blank, so CMREGN = SAVRGN: no change of region is seen, FIRST stays 'Y', and the blank rows are printed and added to RGNBAL. At the first row with a region FIRST is still 'Y', so RGNTOT does not run and RGNBAL is not set back to 0. The customers without a region get no total of their own, and their balances are part of the total printed for the next region. The final total is right. Example: 40.00 and 2.50 without a region, 100.00 in EST, 5.00 in WST: the report shows 142.50 for EST, 5.00 for WST and 147.50 in all. Only if a region with a character lower than blank came first would the blank region get its own total; such codes are not normal text.",
+  "kind": "calculation",
+  "question": "Customers without a region are now counted in the total of the next region: with 42.50 without a region and 100.00 in EST, the report says EST 142.50. Must Java copy this, or give customers without a region a total line of their own (blank 42.50, EST 100.00)? The final total is 142.50 either way. The repository does not show whether such customers exist."
+ },
+ {
+  "id": "CUSTLST-R09",
+  "program": "CUSTLST",
+  "lines": [
+   4,
+   7,
+   13,
+   14,
+   18,
+   25,
+   28,
+   29,
+   30,
+   31,
+   32
+  ],
+  "quote": [
+   "D First           S              1A   INZ('Y')",
+   "FIRST         IFEQ      'N'",
+   "Z-ADD     TOTBAL        RCTOT"
+  ],
+  "title": "If no customer has a region, the final total is zero although balances are listed",
+  "when": "CUSTMAST has at least one row, and CMREGN is blank in every row.",
+  "then": "CMREGN never differs from SAVRGN, so FIRST stays 'Y' and RGNTOT never runs, not at the end either. RGNBAL holds the sum but is never printed or added to TOTBAL. The report has headings and customer lines, no region total, and a total of 0, shown as .00. Example: 40.00 and 2.50 are listed and the total is .00 instead of 42.50. There is no message.",
+  "kind": "calculation",
+  "question": "If no customer has a region, the report lists the balances but shows a total of .00: two customers with 40.00 and 2.50 give .00, not 42.50. This looks like a mistake. Must Java show the real total (42.50), or copy the .00?"
+ },
+ {
+  "id": "CUSTLST-R10",
+  "program": "CUSTLST",
+  "lines": [
+   6,
+   31,
+   32
+  ],
+  "quote": [
+   "Z-ADD     TOTBAL        RCTOT",
+   "WRITE     CUSTOT"
+  ],
+  "title": "The report ends with one total line",
+  "when": "All customers have been read and the last region total, if any, is printed.",
+  "then": "RCTOT = TOTBAL, 13 digits with 2 decimals, so no digits are lost. Print CUSTOT (CUSRPT.prtf lines 26 to 28) two lines below the last line printed: 'Total' in column 2 and the amount in columns 9-26, edit code J, minus sign after the number in column 26. The amount is below neither the region totals (columns 30-47) nor the 'Open balance' column (77-91). The number of customers is not printed.",
+  "kind": "output"
+ },
+ {
+  "id": "CUSTLST-R11",
+  "program": "CUSTLST",
+  "lines": [
+   24,
+   25,
+   39
+  ],
+  "quote": [
+   "ADD       CMBAL         RGNBAL",
+   "ADD       RGNBAL        TOTBAL"
+  ],
+  "title": "A negative balance lowers the region total and the final total",
+  "when": "A customer has CMBAL < 0.",
+  "then": "The line is printed like any other, with a minus sign after the amount, and the region total goes down by that amount. Region totals and the final total are net amounts and can be negative themselves. Example: EST with 10.00 and 30.10- gives 20.10-, WST with 5.00- gives 5.00-, and the final total is 25.10-. There is no message and no separate total of negative balances.",
+  "kind": "calculation"
+ },
+ {
+  "id": "CUSTLST-R12",
+  "program": "CUSTLST",
+  "lines": [
+   5,
+   6,
+   25,
+   39
+  ],
+  "quote": [
+   "D RgnBal          S             13P 2",
+   "D TotBal          S             13P 2",
+   "ADD       CMBAL         RGNBAL",
+   "ADD       RGNBAL        TOTBAL"
+  ],
+  "title": "A region total or final total that is too large loses its first digits without a message",
+  "when": "RGNBAL + CMBAL, or TOTBAL + RGNBAL, is above 99,999,999,999.99 or below -99,999,999,999.99.",
+  "then": "Fixed-format ADD keeps only the 13 lowest digits and the run continues, under the compiler default TRUNCNBR(*YES); the repository does not show the compile options. It happens at each addition separately, and a region total that lost digits is also added to the final total in that form. Examples: 101 customers of 999,999,999.99 in one region give a region total of 999,999,998.99 instead of 100,999,999,998.99; two regions of 59,999,999,999.40 give a final total of 19,999,999,998.80 instead of 119,999,999,998.80. It takes at least 101 customers with very large balances.",
+  "kind": "calculation",
+  "question": "A region total or final total above 99,999,999,999.99 now prints without its first digits: 100,999,999,998.99 becomes 999,999,998.99. Must Java copy this, as you chose for the vendor listing, or show the full amount?"
+ },
+ {
+  "id": "CUSTLST-R13",
+  "program": "CUSTLST",
+  "lines": [
+   3,
+   8,
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "quote": [
+   "SETON                                            80",
+   "*IN80         IFEQ      *ON",
+   "WRITE     CUSHDR"
+  ],
+  "title": "The headings, with job date and page number, are printed just before the first customer",
+  "when": "The first customer has been read. *IN80 is on because line 8 sets it on at the start.",
+  "then": "Print CUSHDR (CUSRPT.prtf lines 2 to 14) and set *IN80 off, then print the customer. Line 3: 'Customer listing' in column 2; the date in columns 60-67, edit code Y: 8 positions, two digits each for the three parts with slashes between them, and a blank instead of a zero in the first position (for example ' 1/05/27' in month-day-year order); 'Page' in column 75; the page number, 4 digits without an edit code, so with leading zeros, at column 80. Line 5: 'Customer number' in column 2, 'Customer name' in 20, 'Sales region' in 53, 'Status' in 68 and 'Open balance' in 77. The first customer is on line 7. DATE is the job date with a two-digit year, in the date order of the job, which the repository does not show; it can differ from today's date.",
+  "kind": "output"
+ },
+ {
+  "id": "CUSTLST-R14",
+  "program": "CUSTLST",
+  "lines": [
+   3,
+   20,
+   21,
+   22,
+   23,
+   24
+  ],
+  "quote": [
+   "OFLIND(*IN80)",
+   "*IN80         IFEQ      *ON",
+   "MOVE      *OFF          *IN80",
+   "WRITE     CUSLIN"
+  ],
+  "title": "When a page is full, the next customer starts a new page with the headings",
+  "when": "A further customer has been read and *IN80 is on. After the start, only the system sets it on, when any line of the report, a customer or a region total, is printed on or below the overflow line of the page.",
+  "then": "Print CUSHDR first, which moves to line 3 of a new page with the next page number, set *IN80 off, then print the customer. No total is printed per page, and a new region does not start a new page by itself. With the IBM default of 66 lines and overflow at line 60, a page holds at most 54 customers (lines 7 to 60). Each region total on the page takes the place of two customers. The repository has no create command or print settings for CUSRPT, so it does not show the real page length.",
+  "kind": "output"
+ },
+ {
+  "id": "CUSTLST-R15",
+  "program": "CUSTLST",
+  "lines": [
+   13,
+   15,
+   20,
+   28,
+   29,
+   32,
+   38
+  ],
+  "quote": [
+   "EXSR      RGNTOT",
+   "*IN80         IFEQ      *ON",
+   "WRITE     CUSRGN",
+   "WRITE     CUSTOT"
+  ],
+  "title": "Region totals and the final total never start a new page with headings",
+  "when": "A region total or the final total must be printed while *IN80 is on.",
+  "then": "*IN80 is checked only before a customer line. At a change of region the total of the old region comes before that check, so it is printed at the bottom of the full page, below its last customer; the headings of the new page come after it, before the first customer of the new region. At the end of the report nothing checks *IN80, so the last region total and the final total follow without headings. Each total is two lines further down. With the IBM default page (66 lines, overflow at 60), after a last customer on line 60 the region total is on line 62 and the final total on line 64 of the same page. With less room below the overflow line they would land on the next page without headings.",
+  "kind": "output"
+ },
+ {
+  "id": "CUSTLST-R16",
+  "program": "CUSTLST",
+  "lines": [
+   6,
+   8,
+   10,
+   11,
+   20,
+   21,
+   28,
+   31,
+   32
+  ],
+  "quote": [
+   "*IN90         DOWEQ     *OFF",
+   "WRITE     CUSHDR",
+   "FIRST         IFEQ      'N'",
+   "WRITE     CUSTOT"
+  ],
+  "title": "With no customers at all, the report has only a zero total and no headings",
+  "when": "CUSTMAST is empty.",
+  "then": "The first READ sets *IN90 on, so the loop, and with it the only place that prints the headings, is never reached. FIRST is 'Y', so there is no region total. Only CUSTOT is printed: 'Total' and .00, near the top of the first page. There is no title, no date, no page number and no message such as 'no customers found'. The line moves two lines down from the start of the page; the repository does not show whether that is line 2 or line 3 on the real printer. (The vendor listing does print its headings when it is empty.)",
+  "kind": "output"
+ },
+ {
+  "id": "CUSTLST-R17",
+  "program": "CUSTLST",
+  "lines": [
+   2,
+   4,
+   5,
+   6,
+   7,
+   33,
+   34
+  ],
+  "quote": [
+   "FCUSTML1   IF   E           K DISK",
+   "SETON                                        LR",
+   "RETURN"
+  ],
+  "title": "Each run is a new report and changes no data",
+  "when": "The program ends normally.",
+  "then": "LR is set on, so the files are closed and all fields start again at the next call: SAVRGN blank, both totals 0, FIRST 'Y'. No table is written, so running it twice gives two separate reports, the same if the customers did not change, each starting its own page numbers. Nothing is returned to the menu.",
+  "kind": "technical"
+ },
+ {
+  "id": "CUSTLST-R18",
+  "program": "CUSTLST",
+  "lines": [
+   3,
+   10,
+   24,
+   26,
+   32
+  ],
+  "quote": [
+   "READ      CUSTML1                                90",
+   "WRITE     CUSLIN",
+   "WRITE     CUSTOT"
+  ],
+  "title": "Errors while reading or printing are not handled",
+  "when": "Reading the table or printing fails.",
+  "then": "The indicator on READ reports only the end of the table, and there is no error routine. After an error the program stops; the report can end halfway, with customers and perhaps some region totals but no final total. No data needs to be repaired: run the report again.",
+  "kind": "technical"
+ }
+]
