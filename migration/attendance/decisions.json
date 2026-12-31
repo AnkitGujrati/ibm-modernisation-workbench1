@@ -1,0 +1,146 @@
+{
+ "ATTCNT-R01": {
+  "decision": "keep"
+ },
+ "ATTCNT-R02": {
+  "decision": "keep"
+ },
+ "ATTCNT-R03": {
+  "decision": "keep"
+ },
+ "ATTCNT-R04": {
+  "decision": "keep"
+ },
+ "ATTCNT-R05": {
+  "decision": "keep"
+ },
+ "ATTCNT-R06": {
+  "decision": "keep"
+ },
+ "ATTENT-R01": {
+  "decision": "keep"
+ },
+ "ATTENT-R02": {
+  "decision": "keep"
+ },
+ "ATTENT-R03": {
+  "decision": "keep"
+ },
+ "ATTENT-R04": {
+  "decision": "keep"
+ },
+ "ATTENT-R05": {
+  "decision": "keep"
+ },
+ "ATTENT-R06": {
+  "decision": "keep"
+ },
+ "ATTENT-R07": {
+  "decision": "keep"
+ },
+ "ATTENT-R08": {
+  "decision": "keep"
+ },
+ "ATTENT-R09": {
+  "decision": "keep"
+ },
+ "ATTENT-R10": {
+  "decision": "keep"
+ },
+ "ATTENT-R11": {
+  "decision": "keep"
+ },
+ "ATTENT-R12": {
+  "decision": "keep"
+ },
+ "ATTENT-R13": {
+  "decision": "keep"
+ },
+ "ATTENT-R14": {
+  "decision": "keep"
+ },
+ "ATTENT-R15": {
+  "decision": "keep"
+ },
+ "ATTINQ-R01": {
+  "decision": "keep"
+ },
+ "ATTINQ-R02": {
+  "decision": "keep"
+ },
+ "ATTINQ-R03": {
+  "decision": "keep"
+ },
+ "ATTINQ-R04": {
+  "decision": "keep"
+ },
+ "ATTINQ-R05": {
+  "decision": "keep"
+ },
+ "ATTINQ-R06": {
+  "decision": "keep"
+ },
+ "ATTINQ-R07": {
+  "decision": "keep"
+ },
+ "ATTINQ-R08": {
+  "decision": "keep"
+ },
+ "ATTINQ-R09": {
+  "decision": "keep"
+ },
+ "ATTINQ-R10": {
+  "decision": "keep"
+ },
+ "ATTINQ-R11": {
+  "decision": "keep"
+ },
+ "ATTINQ-R12": {
+  "decision": "keep"
+ },
+ "ATTRPT-R01": {
+  "decision": "keep"
+ },
+ "ATTRPT-R02": {
+  "decision": "keep"
+ },
+ "ATTRPT-R03": {
+  "decision": "keep"
+ },
+ "ATTRPT-R04": {
+  "decision": "keep"
+ },
+ "ATTRPT-R05": {
+  "decision": "keep"
+ },
+ "ATTRPT-R06": {
+  "decision": "keep"
+ },
+ "ATTRPT-R07": {
+  "decision": "keep"
+ },
+ "ATTRPT-R08": {
+  "decision": "keep"
+ },
+ "ATTRPT-R09": {
+  "decision": "keep"
+ },
+ "ATTRPT-R10": {
+  "decision": "keep"
+ },
+ "ATTMNU-R01": {
+  "decision": "keep"
+ },
+ "ATTMNU-R02": {
+  "decision": "keep"
+ },
+ "ATTMNU-R03": {
+  "decision": "keep"
+ },
+ "ATTMNU-R04": {
+  "decision": "keep"
+ },
+ "ATTMNU-R05": {
+  "decision": "keep"
+ }
+}
