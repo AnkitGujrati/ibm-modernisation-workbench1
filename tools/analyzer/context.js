@@ -62,9 +62,9 @@ function slice(P, name, withCalled) {
 }
 /* table fields from DDS */
 function dds(extra) {
-  const T = new Map(), base = new Map(), N = { A: 'char', P: 'packed', S: 'zoned', B: 'binary', L: 'date', T: 'time', Z: 'timestamp' };
+  const T = new Map(), base = new Map(), views = new Map(), N = { A: 'char', P: 'packed', S: 'zoned', B: 'binary', L: 'date', T: 'time', Z: 'timestamp' };
   for (const f of extra || []) {
-    if (f.ext === 'lf') { const m = /\bPFILE\(\s*([^\s)]+)/i.exec(f.src); if (m) base.set(up(f.name), up(m[1]).split('/').pop()); continue; }
+    if (f.ext === 'lf') { const m = /\bPFILE\(\s*([^\s)]+)/i.exec(f.src); if (m) base.set(up(f.name), up(m[1]).split('/').pop()); const a = f.src.replace(/\r/g, '').split('\n').filter(l => up(l[5]) === 'A' && l[6] !== '*'), k = a.filter(l => up(l[16]) === 'K'); views.set(up(f.name), { keys: k.map(l => up(l.slice(18, 28).trim())), special: a.some(l => /[SO]/.test(up(l[16]))) || /\bDESCEND\b|\bABSVAL\b/i.test(k.join(' ')) }); continue; }
     if (f.ext !== 'pf') continue;
     const fl = new Map(), keys = [];
     for (const l of f.src.replace(/\r/g, '').split('\n')) {
@@ -75,7 +75,7 @@ function dds(extra) {
     }
     T.set(up(f.name), { fields: fl, keys });
   }
-  return { tables: T, base };
+  return { tables: T, base, views };
 }
 const iface = (G, A, n) => { const g = G.progs.get(n), x = A.progs.get(n); if (!g) return n + ' (source not loaded)'; return n + '(' + g.P.entry.map(e => e.name + ' ' + (e.type || '?')).join(', ') + ')' + (g.title ? ': ' + g.title : '') + (x && x.w.size ? '. Writes ' + [...x.w].join(', ') : ''); };
 const TASKS = {
