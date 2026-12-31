@@ -42,10 +42,10 @@ class Engine {
   async run(sc) {
     const r = this.rpg(sc), j = await this.java(sc), lines = this.align(r.rows, j.rows), tables = this.align(r.tables, j.tables), bad = [...lines, ...tables].filter(x => !x[2]).length;
     /* an approved change: scenarios.js works out from the RPG output what Java must give instead; Java must give exactly that */
-    const want = bad && !r.error && !j.error && this.mod.approved ? this.mod.approved(r.rows, sc) : null, changed = !!want && this.align(want, j.rows).every(x => x[2]) && tables.every(x => x[2]);
+    const want = !r.error && !j.error && this.mod.approved ? this.mod.approved(r.rows, sc) : null, right = want ? this.align(want, j.rows).every(x => x[2]) && tables.every(x => x[2]) : !bad;
     const lack = (o, n, own) => [...(sc.expect || []), ...(own || [])].filter(w => ![...o.rows, ...o.tables].includes(w)).map(x => n + ' does not give: ' + x), missing = [...lack(r, 'RPG', sc.expectRpg), ...lack(j, 'Java', sc.expectJava)], clean = !r.error && !j.error && !missing.length;
     /* a planned test says itself whether it shows an approved change; a random test may or may not */
-    const verdict = !clean ? 'different' : !bad ? sc.changed ? 'different' : 'same' : changed && (sc.changed || !sc.rules.length) ? 'changed' : 'different', same = verdict !== 'different';
+    const verdict = !clean || !right ? 'different' : !bad ? sc.changed ? 'different' : 'same' : sc.changed || !sc.rules.length ? 'changed' : 'different', same = verdict !== 'different';
     const cut = l => { if (l.length <= 40) return { lines: l, hidden: 0 }; const q = l.filter((x, i) => !x[2] || i < 6 || i >= l.length - 6).slice(0, 80); return { lines: q, hidden: l.length - q.length }; };
     /* of the tables only the rows that the run added or changed, and every difference */
     const old = new Set(this.mod.before(sc)), moved = tables.filter(x => !x[2] || !old.has(x[0]));
