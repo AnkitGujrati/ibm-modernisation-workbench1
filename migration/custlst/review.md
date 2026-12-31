@@ -15,6 +15,6 @@ Verdict: **ACCEPT**, by the equivalence-reviewer agent, on 2026-12-31. No input 
 
 ## Not proven
 - Nothing has run on Db2 for i or on an IBM i.
-- The 5 database tests need GitHub and have not run yet.
+- The 5 database tests ran on GitHub with H2, a test database (run 52990766498, all 67 tests passed).
 - The page was not compared with a real printout. 66 lines, a new page after line 60, the date order and the text order of the regions are assumptions.
 - The digit loss of R12 assumes the compiler default TRUNCNBR(*YES).

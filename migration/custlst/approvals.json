@@ -4,5 +4,12 @@
   "on": "2026-12-31",
   "words": "I approve the 18 rules. My decisions:\nCUSTLST-R01 keep: Same as the RPG: every customer is listed and counted, whatever the status.\nCUSTLST-R08 change: Outcome (b): customers without a region get a total line of their own, 'No region', and the final total is always right, also when no customer has a region. CUSTLST-R05, R06, R07 and R09 follow this.\nCUSTLST-R12 keep: Same as the RPG, as for the vendor listing.\nKeep all other rules as they are.",
   "meaning": "One change, R08. R05, R06 and R09 are recorded as changed because the person wrote that they follow R08; the calculation of R07 stays the same."
+ },
+ "result": {
+  "by": "AnkitGujrati",
+  "on": "2026-12-31",
+  "words": "Yes",
+  "asked": "Do you want me to push migrate-custlst to your GitHub repository ibm-modernisation-workbench1 and, if all tests pass there, mark the customer listing as accepted by you?",
+  "meaning": "Result accepted, on the condition that all tests pass on GitHub. They did: run 52990766498, 67 of 67. A run on Db2 for i and a comparison with a real printout are left for later."
  }
 }
