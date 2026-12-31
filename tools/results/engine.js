@@ -41,20 +41,24 @@ class Engine {
   }
   async run(sc) {
     const r = this.rpg(sc), j = await this.java(sc), lines = this.align(r.rows, j.rows), tables = this.align(r.tables, j.tables), bad = [...lines, ...tables].filter(x => !x[2]).length;
-    const lack = (o, n) => (sc.expect || []).filter(w => ![...o.rows, ...o.tables].includes(w)).map(x => n + ' does not give: ' + x), missing = [...lack(r, 'RPG'), ...lack(j, 'Java')], same = !bad && !r.error && !j.error && !missing.length;
+    /* an approved change: scenarios.js works out from the RPG output what Java must give instead; Java must give exactly that */
+    const want = bad && !r.error && !j.error && this.mod.approved ? this.mod.approved(r.rows, sc) : null, changed = !!want && this.align(want, j.rows).every(x => x[2]) && tables.every(x => x[2]);
+    const lack = (o, n, own) => [...(sc.expect || []), ...(own || [])].filter(w => ![...o.rows, ...o.tables].includes(w)).map(x => n + ' does not give: ' + x), missing = [...lack(r, 'RPG', sc.expectRpg), ...lack(j, 'Java', sc.expectJava)], clean = !r.error && !j.error && !missing.length;
+    /* a planned test says itself whether it shows an approved change; a random test may or may not */
+    const verdict = !clean ? 'different' : !bad ? sc.changed ? 'different' : 'same' : changed && (sc.changed || !sc.rules.length) ? 'changed' : 'different', same = verdict !== 'different';
     const cut = l => { if (l.length <= 40) return { lines: l, hidden: 0 }; const q = l.filter((x, i) => !x[2] || i < 6 || i >= l.length - 6).slice(0, 80); return { lines: q, hidden: l.length - q.length }; };
     /* of the tables only the rows that the run added or changed, and every difference */
     const old = new Set(this.mod.before(sc)), moved = tables.filter(x => !x[2] || !old.has(x[0]));
-    return { id: sc.id, rules: sc.rules, title: sc.title, input: this.mod.describe(sc), verdict: same ? 'same' : 'different', note: same ? '' : missing.length ? missing.slice(0, 5).join('; ') : r.error || j.error ? 'RPG: ' + (r.error || 'ended normally') + ' / Java: ' + (j.error || 'ended normally') : bad + ' line(s) differ', output: cut(lines), tables: Object.assign(cut(moved), { unchanged: tables.length - moved.length }), compared: lines.length + tables.length, page: sc.page && j.page || '' };
+    return { id: sc.id, rules: sc.rules, title: sc.title, input: this.mod.describe(sc), verdict, note: same ? '' : clean && !bad ? 'Both give the same result, but the approved change should show here' : missing.length ? missing.slice(0, 5).join('; ') : r.error || j.error ? 'RPG: ' + (r.error || 'ended normally') + ' / Java: ' + (j.error || 'ended normally') : bad + ' line(s) differ', output: cut(lines), tables: Object.assign(cut(moved), { unchanged: tables.length - moved.length }), compared: lines.length + tables.length, page: sc.page && j.page || '' };
   }
   async runAll(list) { const out = Array(list.length); let i = 0; const n = Math.max(1, Math.min(4, os.cpus().length - 1)); await Promise.all(Array.from({ length: n }, async () => { while (i < list.length) { const k = i++; out[k] = await this.run(list[k]); } })); return out; }
   async random(runs, seed) {
     const list = Array.from({ length: runs }, (_, k) => { let S = (seed * 100003 + k) | 0; const rnd = () => { S = (S + 0x6D2B79F5) | 0; let t = Math.imul(S ^ S >>> 15, 1 | S); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, int = (a, b) => a + Math.floor(rnd() * (b - a + 1)); return Object.assign({ id: 'random ' + seed + '/' + (k + 1), rules: [], title: 'Random test ' + (k + 1) }, this.mod.random({ rnd, int, pick: a => a[int(0, a.length - 1)] })); });
-    const r = await this.runAll(list), bad = r.filter(x => x.verdict !== 'same'); return { runs, seed, compared: r.reduce((n, x) => n + x.compared, 0), different: bad.length, samples: (bad.length ? bad : r).slice(0, 3) };
+    const r = await this.runAll(list), bad = r.filter(x => x.verdict === 'different'), chg = r.filter(x => x.verdict === 'changed'); return { runs, seed, changed: chg.length, compared: r.reduce((n, x) => n + x.compared, 0), different: bad.length, samples: (bad.length ? bad : [...chg.slice(0, 1), ...r.filter(x => x.verdict === 'same')]).slice(0, 3) };
   }
   async full(runs, seed, junit) {
     const done = await this.runAll(this.mod.scenarios), random = await this.random(runs, seed), f = path.join(dir(this.set), 'trace.json'), trace = new Map((fs.existsSync(f) ? json(f) : []).map(t => [t.rule, t]));
-    const rules = this.rules.map(r => { const mine = done.filter(x => x.rules.includes(r.id)), why = this.mod.notCompared[r.id] || ''; return { id: r.id, status: mine.some(x => x.verdict === 'different') ? 'different' : mine.length ? 'same' : 'none', partly: mine.length ? why : '', reason: mine.length ? '' : why || 'NO TEST: nothing compares this rule yet', scenarios: mine.map(x => x.id), tests: ((trace.get(r.id) || {}).tests || []).length }; });
+    const df = path.join(dir(this.set), 'decisions.json'), dec = fs.existsSync(df) ? json(df) : {}, rules = this.rules.map(r => { const mine = done.filter(x => x.rules.includes(r.id)), why = this.mod.notCompared[r.id] || ''; return { id: r.id, status: mine.some(x => x.verdict === 'different') ? 'different' : mine.some(x => x.verdict === 'changed') && (dec[r.id] || {}).decision === 'change' ? 'changed' : mine.length ? 'same' : 'none', partly: mine.length ? why : '', reason: mine.length ? '' : why || 'NO TEST: nothing compares this rule yet', scenarios: mine.map(x => x.id), tests: ((trace.get(r.id) || {}).tests || []).length }; });
     return { set: this.set, when: new Date().toISOString().slice(0, 10), rules, scenarios: done, random, junit, columns: this.mod.columns, titles: this.mod.titles };
   }
 }
