@@ -64,7 +64,7 @@
   "when": "A row in the range has ADTYPE = 'L'.",
   "then": "PLEAV = PLEAV + 1, packed(5:0), whole days only. Weekdays are not checked, so a Saturday or Sunday row that was put into the table outside the entry screen is counted too. With one row per person and day the field cannot overflow.",
   "kind": "calculation",
-  "question": "No payroll program reads these records, so leave recorded here has no effect on pay. Should leave affect pay, and how is that handled today?"
+  "question": "Payroll does not use the leave recorded here, so it has no effect on pay. Should leave affect pay, and how is that handled today?"
  },
  {
   "id": "ATTCNT-R04",
@@ -143,7 +143,7 @@
   "when": "exitKey (indicator 3, F3) is on after the screen is read.",
   "then": "Leave the loop, set LR on and return to the menu without checking or saving. Otherwise handle the entry and show the screen again. Every field keeps what was entered, so pressing Enter again repeats the same entry. The next time the program is opened the fields start empty.",
   "kind": "routing",
-  "question": "Nothing in the programs limits who may enter, change or delete days, or for whom, and reasons can be sensitive (the sample data contains 'Sick'). Who may do and see what?"
+  "question": "The programs do not limit who may enter, change or delete days, for whom, or who may see them on the screen or in the report. Reasons can be sensitive (the sample data contains 'Sick'). Who may do and see what?"
  },
  {
   "id": "ATTENT-R02",
@@ -194,7 +194,7 @@
   "when": "NEMPN packed(7:0) is looked up in ATEMP by key AEEMPN.",
   "then": "Not found: NMSG = 'Employee not found', NNAME stays blank, nothing is saved. Found: NNAME = AENAME, shown on the screen even if a later check fails. An empty number is 0 and is looked up like any other.",
   "kind": "validation",
-  "question": "No program adds or removes people, and payroll has a separate employee table (EMPMAST) that is not linked to this list. If a person is removed from the list, their days stay in the table but can no longer be shown, changed or deleted here. Who maintains the list, are the numbers the same people as in payroll, which table leads, and what should happen to the days of someone who leaves?"
+  "question": "No program adds or removes people, and payroll has its own employee list that is not linked to this one. If a person is removed from the list, their days are kept but can no longer be shown, changed or deleted here. Who maintains the list, are the numbers the same people as in payroll, which list leads, and what should happen to the days of someone who leaves?"
  },
  {
   "id": "ATTENT-R04",
@@ -243,7 +243,7 @@
   "when": "NFROM < 20260401 or NTO > 20261231. Together with the date order check this keeps both dates inside the period.",
   "then": "NMSG = 'Dates must be from 20260401 to 20261231' and nothing is saved, not even the part of the range that lies inside the period. The limits are constants in the program.",
   "kind": "validation",
-  "question": "The period is fixed in the code, so no day in 2027 can be recorded, and days before April 2026 cannot be corrected. Which period must the new version cover, should it become a setting, and is 2027 already needed?"
+  "question": "Entry, overview and report are all fixed to April to December 2026, so no day in 2027 can be recorded or shown, and days before April 2026 cannot be corrected. Which period must the new version cover, should someone be able to change it without a programmer, and is 2027 already needed?"
  },
  {
   "id": "ATTENT-R06",
@@ -278,7 +278,7 @@
   ],
   "title": "The user must choose leave, work from home or delete",
   "when": "NTYPE char(1) is not 'L', 'W' or 'D'. Empty is not accepted.",
-  "then": "NMSG = 'Type must be L, W or D' and nothing is saved. The comparison is exact, so a lower-case letter would be refused if it reached the program. To verify on the IBM i: the screen definition does not ask for lower case, so the workstation is expected to turn typed letters, including those of the reason, into capitals.",
+  "then": "NMSG = 'Type must be L, W or D' and nothing is saved. The screen turns typed letters into capitals, because ATTENTD line 17 has no CHECK(LC), so typing l, w or d is accepted as L, W or D. The program itself compares exactly and would refuse a lower-case letter.",
   "kind": "validation"
  },
  {
@@ -327,7 +327,7 @@
   ],
   "title": "A working day without a record gets a new one with the person, date, type and reason",
   "when": "The day is a working day, no ATDAY row exists for (NEMPN, dayNumber), and NTYPE is 'L' or 'W'.",
-  "then": "Write one ATDAY row: ADEMPN = NEMPN, ADDATE = the day as the number yyyymmdd, packed(8:0), ADTYPE = NTYPE, ADREAS = NREAS char(30). All four fields are set, so nothing is left over from an earlier row. The same reason is stored on every day of the range.",
+  "then": "Write one ATDAY row: ADEMPN = NEMPN, ADDATE = the day as the number yyyymmdd, packed(8:0), ADTYPE = NTYPE, ADREAS = NREAS char(30), in capitals as described in ATTENT-R13. All four fields are set, so nothing is left over from an earlier row. The same reason is stored on every day of the range.",
   "kind": "data update",
   "question": "Days count as soon as they are entered: no program approves them or compares them with an allowance or balance. Is approval or an allowance handled elsewhere, or should the new version do it?"
  },
@@ -352,9 +352,9 @@
   ],
   "title": "Entering a day that already exists replaces its type and reason without a warning",
   "when": "The day is a working day, an ATDAY row exists for (NEMPN, dayNumber), and NTYPE is 'L' or 'W'.",
-  "then": "ADTYPE = NTYPE and ADREAS = NREAS, then update the row, even if nothing changes. An empty reason wipes the old one. The old values are not kept and the user is not told which days were replaced. A person can therefore have leave or work from home on a day, never both.",
+  "then": "ADTYPE = NTYPE and ADREAS = NREAS (in capitals, see ATTENT-R13), then update the row, even if nothing changes. An empty reason wipes the old one. The old values are not kept and the user is not told which days were replaced. A person can therefore have leave or work from home on a day, never both.",
   "kind": "data update",
-  "question": "A new entry overwrites an existing leave or work-from-home day, including its reason, without a warning or a history. The README describes replacing as intended. Do users want a warning, a history, or neither?"
+  "question": "A new entry overwrites an existing leave or work-from-home day, including its reason, without a warning or a history. The written instructions describe this as intended. Do users want a warning, a history, or neither?"
  },
  {
   "id": "ATTENT-R11",
@@ -412,9 +412,9 @@
   ],
   "title": "The reason is stored with each day but is not shown or checked anywhere",
   "when": "A day is saved with type 'L' or 'W'.",
-  "then": "ADREAS = NREAS char(30), free text, may be empty. No program in the set displays, prints or checks ADREAS, and the entry screen does not load existing days. No program lists the individual dates of a person.",
+  "then": "ADREAS = NREAS char(30), free text, may be empty. The screen turns typed letters into capitals, because ATTENTD line 20 has no CHECK(LC): typing Family stores FAMILY. Rows added outside the screen, such as the sample data, can have small letters. No program in the set displays, prints or checks ADREAS, and the entry screen does not load existing days. No program lists the individual dates of a person.",
   "kind": "data update",
-  "question": "The reason can be typed but never seen again in the application, and nobody can list a person's individual dates to check an entry. Who needs the reason, should it be required, and how are entries checked?"
+  "question": "The reason is saved in capital letters, but can never be seen again in the application, and nobody can list a person's individual dates to check an entry. Who needs the reason, should it be required, must it stay in capitals, and how are entries checked?"
  },
  {
   "id": "ATTENT-R14",
@@ -436,9 +436,9 @@
   ],
   "title": "Each day is saved on its own, so an entry that fails halfway stays partly done",
   "when": "The program or system fails while the range is being processed.",
-  "then": "There is no commit or rollback: days before the failure stay saved or deleted, the rest are untouched, and the message with the count is not shown. Entering the same range again completes it, because existing days are overwritten and missing days are skipped on delete.",
+  "then": "There is no commit or rollback, and the repository does not show that ATDAY is journaled, which a database transaction would need: days before the failure stay saved or deleted, the rest are untouched, and the message with the count is not shown. Entering the same range again completes it, because existing days are overwritten and missing days are skipped on delete.",
   "kind": "technical",
-  "question": "A failure halfway leaves part of the range saved or deleted without telling the user how far it got. Should one entry be all or nothing in the new version? That differs from today, and it needs the table to be journaled on the IBM i, which the repository does not show."
+  "question": "If the system fails while a range of days is being saved, the first days are saved and the rest are not, and the user is not told how far it got. Should the new version save either all days of an entry or none?"
  },
  {
   "id": "ATTENT-R15",
@@ -458,7 +458,7 @@
   "when": "Two users save the same person and day at about the same time.",
   "then": "An existing row is locked only from the chain to the update or delete, not while the screen is open, so the later entry silently replaces the earlier one. If the day is new and both users find no row, the second write breaks the unique key (ADEMPN, ADDATE). There is no error handling (no monitor or error extender) for this, nor for a row that stays locked by another job, so the program stops with a run-time error.",
   "kind": "technical",
-  "question": "Today the later of two entries for the same day silently wins, and an exact clash or a locked record ends in a system error. What should the user see in the new version: a message to try again, or a warning that someone else changed the day?"
+  "question": "If two users enter the same day for the same person at the same moment, the later entry silently wins or one of them gets a system error. Should the new version save the later entry, or refuse it and ask that user to look again?"
  },
  {
   "id": "ATTINQ-R01",
@@ -506,9 +506,9 @@
   ],
   "title": "The user can choose the months, but only within April to December 2026 and in the right order",
   "when": "Enter is pressed with QFROM and QTO, numbers of 6 digits in the form yyyymm.",
-  "then": "QFROM < 202604, QTO > 202612 or QFROM > QTO: QMSG = 'Months must be from 202604 to 202612', the last valid months are put back in the fields, and any options typed in the list are ignored and cleared. Otherwise fromMonth = QFROM and toMonth = QTO. The three tests together let only the months 04 to 12 of 2026 through.",
+  "then": "QFROM < 202604, QTO > 202612 or QFROM > QTO: QMSG = 'Months must be from 202604 to 202612', the last valid months are put back in the fields, and any options typed in the list are ignored and cleared. Otherwise fromMonth = QFROM and toMonth = QTO. The three tests together let only the months 04 to 12 of 2026 through. The question which period is needed is asked in ATTENT-R05.",
   "kind": "validation",
-  "question": "Months outside April to December 2026 cannot be shown. When the first month is later than the last, the message still only names the allowed period, which does not explain the mistake. Which period must the new version cover, and may it give a separate message for the wrong order?"
+  "question": "When the first month is later than the last, the message only names the allowed period, which does not explain the mistake. May the new version show a separate message for this?"
  },
  {
   "id": "ATTINQ-R03",
@@ -543,17 +543,20 @@
    18,
    41,
    42,
+   52,
+   53,
    56,
    57
   ],
   "quote": [
    "cancelKey ind pos(12);",
    "exfmt PEOCTL;",
+   "handleOptions();",
    "if not exitKey;"
   ],
   "title": "F12 on the people list does not go back; the list is only refreshed",
   "when": "F12 is pressed on the people screen.",
-  "then": "The screen file allows F12 and sets cancelKey (indicator 12), but the program never tests it. The program carries on as after Enter and shows the list again. The screen text mentions only Enter and F3 there. To verify on the IBM i: F12 is defined as a key that sends no typed data, so months and options typed before it are expected to be ignored.",
+  "then": "The screen file allows F12 and sets cancelKey (indicator 12), but the program never tests it. The program carries on as after Enter and shows the list again. The screen text mentions only Enter and F3 there. F12 sends no typed data, so what was typed since the screen was last sent is ignored. An option typed before Page Down is already stored in the list and is probably still handled when F12 follows. That needs 13 or more people, because a page has 12 lines. To verify in the IBM i test, together with the rest of this screen.",
   "kind": "routing"
  },
  {
@@ -603,7 +606,7 @@
   "when": "ATEMP has more than 500 rows.",
   "then": "Loading ends when rrn = 500. The people with the higher numbers are not shown and not in the totals, and nothing says so. Exactly 500 people are shown completely.",
   "kind": "routing",
-  "question": "With more than 500 people the list and its totals are incomplete without a message, and differ from the printed report, which has no limit. How many people can there be, and may the new version drop the limit?"
+  "question": "With more than 500 people the overview and its totals are incomplete without a message, while the printed report shows everyone. How many people can there be, and may the new version show them all?"
  },
  {
   "id": "ATTINQ-R07",
@@ -679,9 +682,15 @@
   "id": "ATTINQ-R10",
   "program": "ATTINQ",
   "lines": [
+   56,
+   57,
+   58,
+   59,
+   61,
    102,
    103,
    104,
+   106,
    111,
    130,
    131,
@@ -702,19 +711,25 @@
   "id": "ATTINQ-R11",
   "program": "ATTINQ",
   "lines": [
+   83,
+   84,
+   88,
    98,
    106,
-   118
+   118,
+   131,
+   132
   ],
   "quote": [
+   "PEMPN = AEEMPN;",
    "readc PEOSFL;",
    "employee = PEMPN;"
   ],
-  "title": "The months shown are meant to be those of the person on the chosen line",
+  "title": "Option 5 shows the months of the person on the chosen line",
   "when": "Option 5 on a line.",
-  "then": "employee = PEMPN, taken after READC of the changed line; the heading shows PEMPN and PNAME. PEMPN and PNAME are output-only fields in the list of screen file ATTINQD. The program relies on READC returning them. If it does not, they keep the values of the last person loaded.",
-  "kind": "technical",
-  "question": "The three screens compiled but have never been operated on an IBM i. This screen depends on the system giving back the display-only number and name of the chosen line; if it does not, option 5 shows the last person of the list for every choice. Can someone test option 5 on a person other than the last one before the Java is compared with it, and is there a live version with real data?"
+  "then": "READC returns the whole stored list line, including the display-only fields PEMPN and PNAME, so employee = PEMPN is the person on that line and the heading of the months screen shows the same number and name. Choosing 1003 shows the months of 1003.",
+  "kind": "routing",
+  "question": "The repository only holds made-up data. Is this application already in use somewhere with real data that the new version can be compared with?"
  },
  {
   "id": "ATTINQ-R12",
@@ -766,9 +781,9 @@
   ],
   "title": "The report covers the months it is given and prints them in the heading",
   "when": "The program is called with PFROM and PTO, packed(6:0) in the form yyyymm.",
-  "then": "RFROM = PFROM and RTO = PTO, and the heading ATHDR with title, months, page number and column titles is printed first, before anybody is read. The months are not checked. With PFROM later than PTO everybody is printed with 0 and 0 and without months. The menu always passes 202604 and 202612.",
+  "then": "RFROM = PFROM and RTO = PTO, and the heading ATHDR with title, months, page number and column titles is printed first, before anybody is read. The months are not checked. With PFROM later than PTO everybody is printed with 0 and 0 and without months. The menu always passes 202604 and 202612. The question who may see the days is asked in ATTENT-R01.",
   "kind": "output",
-  "question": "The repository does not show who receives this report, how often, or on which printer, and it lists named people with their leave. Who uses it, and who may see it?"
+  "question": "The repository does not show how the printed report is used. Who receives it, how often, and on which printer?"
  },
  {
   "id": "ATTRPT-R02",
@@ -843,7 +858,7 @@
   "when": "After the last person.",
   "then": "TPEOP, TLEAV and TWFH, 5 digits without decimals, start at 0. For each person add 1, CLEAV and CWFH of the whole period, not the month counts. Print ATTOT once. The fixed-format ADD loses the high digit without an error above 99,999 (default TRUNCNBR(*YES)).",
   "kind": "calculation",
-  "question": "A total above 99,999 days would be printed with its first digit missing and no error. That needs more than 500 people who all have the same type on nearly every working day. May the new version simply allow larger totals?"
+  "question": "A report total above 99,999 days would be printed with its first digit missing and no error. That can only happen with more than 500 people (see ATTINQ-R06 for the number of people). May the new version print larger totals in full?"
  },
  {
   "id": "ATTRPT-R05",
@@ -933,7 +948,7 @@
   ],
   "title": "When a page is full, the heading is printed again on a new page",
   "when": "*IN80, set by the system at page overflow, is on just before a person line or a month line is printed.",
-  "then": "Print ATHDR, which skips to line 3 of the next page, and set *IN80 off. The months of a person can continue on the next page without the name being repeated. The total line ATTOT is printed without this check, so it can fall below the overflow line or on a page without a heading.",
+  "then": "Print ATHDR, which skips to line 3 of the next page, and set *IN80 off. The months of a person can continue on the next page without the name being repeated. The total line ATTOT is printed without this check, so it can fall below the overflow line, but stays on the same page, under that page's heading, with the default page size (ATTBLD sets no other size).",
   "kind": "output"
  },
  {
@@ -951,6 +966,29 @@
   "when": "After the total line.",
   "then": "Set LR on and return, so totals start again at 0 in the next run. Printing twice gives two reports; there is no record that a report was printed.",
   "kind": "technical"
+ },
+ {
+  "id": "ATTRPT-R10",
+  "program": "ATTRPT",
+  "lines": [
+   7,
+   8,
+   20,
+   21,
+   36,
+   37,
+   38,
+   46
+  ],
+  "quote": [
+   "Z-ADD     PFROM         RFROM",
+   "Z-ADD     CURMON        RMON",
+   "Z-ADD     CLEAV         RMLEAV"
+  ],
+  "title": "Months are shown as 2026-04 and a count of zero is shown as 0",
+  "when": "A month or a count is printed on the report. The lists of the inquiry screens use the same formats.",
+  "then": "The layout, not the program, sets the format: months have a hyphen after the year (ATTPRT lines 5, 7 and 24, ATTINQD line 43), and counts have no leading zeros or thousands separator, with zero shown as 0 (ATTPRT lines 21, 22, 25, 26, 29, 31 and 32, ATTINQD lines 12, 13, 37, 38, 44 and 45). Employee numbers have no leading zeros. The months typed at the top of the inquiry stay 202604, without a hyphen.",
+  "kind": "output"
  },
  {
   "id": "ATTMNU-R01",
@@ -1037,9 +1075,9 @@
   ],
   "title": "Option 3 prints the report, always for April to December 2026",
   "when": "MOPT = 3.",
-  "then": "Call ATTRPT with 202604 and 202612, then set MMSG = 'Report printed'. The user cannot choose the months. The message only means that the program returned: it also appears when there are no people.",
+  "then": "Call ATTRPT with 202604 and 202612, then set MMSG = 'Report printed'. The user cannot choose the months. The question which period is needed is asked in ATTENT-R05. The message only means that the program returned: it also appears when there are no people.",
   "kind": "routing",
-  "question": "The report always covers April to December 2026, although the overview lets the user choose months. Which period should it cover from 2027, and should the user be able to choose it?"
+  "question": "The overview lets the user choose the months, but the printed report does not. Should the user be able to choose them for the report as well?"
  },
  {
   "id": "ATTMNU-R05",
