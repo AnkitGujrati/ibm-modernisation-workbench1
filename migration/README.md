@@ -19,15 +19,18 @@ Open `migration/flows.html`, press "Approve this flow", and paste the text into 
 /migrate-set approve vndlst
 ```
 
-Only that flow is migrated. When its rules are ready, the **Rules** tab of the same dashboard shows each rule beside its RPG lines. You keep, change or drop each rule there and copy your approval. It stops again for your approval of the result, and then waits until you approve the next flow.
+Only that flow is migrated. When its rules are ready, the **Rules** tab of the same dashboard shows each rule beside its RPG lines. You keep, change or drop each rule there and copy your approval. The **RPG and Java** tab runs both on the same data and shows the results next to each other. It stops again for your approval of the result, and then waits until you approve the next flow.
 
 | Command | What it does |
 | --- | --- |
 | `node tools/analyzer/cli.js flows` | Lists the flows, smallest and safest first |
 | `node tools/analyzer/cli.js flows page [area]` | Writes the dashboard `migration/flows.html` |
 | `node tools/analyzer/cli.js flows approve <flow> --by <name> --words <message>` | Records your approval in `migration/flow-approvals.json` |
+| `node tools/analyzer/cli.js flows results <flow>` or `all` | Runs RPG and Java on the same tests and saves `migration/<flow>/results.json` for the dashboard. `--github <run id>` takes the Java tests from a GitHub run of the same Java |
 | `node tools/analyzer/cli.js flows check <flow>` | Fails if the flow is not approved or if anything outside it was changed |
 | `node tools/analyzer/cli.js flows stop <flow> --by <name> --words <message>` | Ends an approved flow, so that you can approve another |
+
+Each flow describes its tests in `migration/<flow>/scenarios.js`: `scenarios` (data, the rules they test, and lines worked out from the RPG that both must give), `random`, `notCompared` (the reason for each rule that cannot be compared), and `rpg`, `javaInput`, `javaOutput` and `before`, which run both sides and turn their output into the same kind of lines.
 
 The flows come from reading the source. How often each one is really used is only known on the IBM i, so take that into account when you approve.
 

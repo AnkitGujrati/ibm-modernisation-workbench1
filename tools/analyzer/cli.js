@@ -81,6 +81,7 @@ const cmds = {
   flows                         every start-to-end flow found in the source, smallest and safest first
   flows page [area]             writes migration/flows.html, the dashboard on which a person chooses
   flows approve <flow> --by <name> --words <message>   records a person's approval of one flow
+  flows results <flow>|all      runs RPG and Java on the same tests for the Results tab; --github <run id> takes the Java tests from GitHub
   flows check <flow>            passes only if this flow is approved and nothing else was changed
   flows stop <flow> --by <name> --words <message>      ends an approved flow before it is finished
   set <set or flow>             programs, helpers, build order, shared tables and links of a set
@@ -123,6 +124,10 @@ if (['approve', 'stop', 'check'].includes(what)) {
         if (what === 'stop') { F.stop(R, id, opt('by'), opt('words')); console.log('STOPPED: ' + id + '. Another flow can be approved now.'); }
         if (what === 'check') { const g = F.gate(R, id); console.log('flow ' + g.approval.flow + ', approved by ' + g.approval.by + ' on ' + g.approval.on + ': ' + g.approval.programs.join(' ') + '\nfiles changed for this flow: ' + g.inside); if (g.merged.length) console.log('merged from another branch, not part of this flow: ' + g.merged.join(', ')); if (g.outside.length) die('changed outside the approved flow:\n  ' + g.outside.join('\n  ')); console.log('RESULT: PASS, nothing outside this flow was changed'); }
       } catch (e) { die(e.message); } return;
+    }
+    if (what === 'results') {
+      const E = require('../results/engine.js'), g = ids.indexOf('--github'), one = ids[0], list = one === 'all' ? E.sets() : [one || die('name a flow, or all')];
+      return (async () => { let bad = 0; for (const s of list) { const x = await E.results(R, s, { github: g < 0 ? '' : ids[g + 1] }), n = k => x.rules.filter(r => r.status === k).length, gap = x.rules.filter(r => /^NO TEST/.test(r.reason)); bad += n('different') + x.random.different + gap.length + (x.junit ? x.junit.failed : 0); console.log(s + ': rules with the same result ' + n('same') + ', different ' + n('different') + ', not compared ' + n('none') + '; random tests ' + (x.random.runs - x.random.different) + ' of ' + x.random.runs + ' the same, ' + x.random.compared + ' lines; Java tests ' + (x.junit ? x.junit.passed + ' passed, ' + x.junit.failed + ' failed, ' + x.junit.skipped + ' skipped, ' + x.junit.where : 'not run')); x.scenarios.filter(q => q.verdict !== 'same').forEach(q => console.log('  DIFFERENT ' + q.id + ': ' + q.note)); gap.forEach(r => console.log('  NO TEST for ' + r.id)); } console.log(bad ? 'RESULT: FAIL' : 'RESULT: PASS'); process.exitCode = bad ? 1 : 0; })().catch(e => die(e.message));
     }
     M = F.build(R); M.active = (F.active(M) || {}).flow || ''; M.rules = require('../flows/rules.js').collect(R, M);
     if (what === 'page') { const f = path.join(ROOT, 'migration/flows.html'); fs.writeFileSync(f, require('../flows/page.js').page(M, ids[0] || '')); console.log('written: migration/flows.html (' + M.flows.length + ' flows, ' + M.flows.filter(x => x.state === 'done').length + ' done)'); return; }

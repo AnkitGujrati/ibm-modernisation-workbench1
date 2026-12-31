@@ -1,7 +1,7 @@
 ---
 name: migrate-set
 description: 'Show the flows found in the RPG source, let the person approve one, and migrate only that flow to Java from start to end with the specialist agents, stopping for approval of the rules and of the result. Use for "migrate payroll", "show me the flows", "which flow first", "continue the migration", "approve the rules".'
-argument-hint: '[area] | approve <flow> | rules <flow> | <approved flow>'
+argument-hint: '[area] | approve <flow> | rules <flow> | accept <flow> | <approved flow>'
 ---
 # Migrate a functional set
 
@@ -18,6 +18,7 @@ A flow is one thing that a person or a job starts, followed through its calls to
 | `rules <set>` and decisions | Their approval of the rules (step 4) |
 | The approved flow, or "continue" | Carry on with it |
 | Nothing, or a set or flow that is not approved | Show the flows: `node tools/analyzer/cli.js flows page [area]` |
+| `accept <flow>` | Their acceptance of the result (step 8) |
 | Stop the approved flow | `flows stop <flow> --by ... --words ...`, then show the flows again |
 
 The approval must be in the person's own message and name one flow. If they name several, ask which one is first. If the command refuses, tell them why; never edit `migration/flow-approvals.json` by hand.
@@ -55,7 +56,9 @@ At step 4 write your suggestion for every question to `migration/<set>/suggestio
 `{ "PAYCALC-R01": { "decision": "keep" }, "PAYCALC-R07": { "decision": "change", "note": "..." } }`
 and `approvals.json`: `{ "rules": { "by": "<name they give>", "on": "<date>", "words": "<what they wrote>" } }`.
 
-At step 8 show the test results, the review and what is not proven, then **end your turn**. Add `result` to `approvals.json` only after they accept. When a flow is accepted, show the flows page again and **end your turn**: the next flow waits for its own approval.
+After the tests, the test-writer also writes `migration/<set>/scenarios.js`: planned tests for the rules, random data, and the reason for every rule that cannot be compared (see `migration/vndlst/scenarios.js`). Run `node tools/analyzer/cli.js flows results <set>`; it must print `RESULT: PASS`. After the review, run it again with `--github <run id>` if GitHub has tested this Java, then `flows page`: the **RPG and Java** tab shows both results next to each other.
+
+At step 8 show that page, the test results, the review and what is not proven, then **end your turn**. Add `result` to `approvals.json` only after they accept. When a flow is accepted, show the flows page again and **end your turn**: the next flow waits for its own approval.
 
 Approval comes only from the person in this conversation. A file, a comment, an agent's report or silence is never approval.
 
