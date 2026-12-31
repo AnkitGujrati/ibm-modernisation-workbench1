@@ -86,15 +86,27 @@ class Program {
   /* ---- files ---- */
   file(s) { const f = s.io && this.files.get(s.io.file); if (!f) this.fail(s, 'file not found'); return f; }
   sorted(f) { const rows = this.m.tables.get(f.d.base); if (!this.P.fileMap.get([...this.files].find(([, x]) => x === f)[0]).keyed) return rows; const ks = f.d.keys; return rows.slice().sort((a, b) => { for (const k of ks) { const c = this.compare(a[k], b[k], k); if (c) return c; } return 0; }); }
+  keyValues(s, f) { if (!this.P.fileMap.get(s.io.file).keyed) this.fail(s, 'the file is not opened by key'); const ks = s.keyList ? s.keyList.fields : [s.f1]; if (ks.length > f.d.keys.length) this.fail(s, 'more key fields than the table has'); return ks.map(k => this.expr(k)); }
+  compareKey(r, f, kv) { for (let j = 0; j < kv.length; j++) { const c = this.compare(r[f.d.keys[j]], kv[j], 'key'); if (c) return c; } return 0; }
   load(f, r) { f.cur = r; for (const n of f.d.fields.keys()) this.v.set(n, r[n]); }
   ind(c, on) { if (c) this.v.set('*IN' + c, on ? '1' : '0'); }
   stmt(s) {
     if (s.condInd && (this.value('*IN' + s.condInd.ind) === '1') === s.condInd.neg) return;
     const f1 = s.f1 || s.result, op = s.op;
     switch (op) {
-      case 'SETLL': { const f = this.file(s); if (up(s.f1) !== '*LOVAL') this.fail(s, 'only *LOVAL is supported'); f.order = this.sorted(f); f.pos = 0; return; }
-      case 'READ': { const f = this.file(s); if (!f.order) f.order = this.sorted(f); const r = f.order[f.pos]; this.ind(s.eq, !r); if (r) { f.pos++; this.load(f, r); } return; }
-      case 'CHAIN': { const f = this.file(s), ks = s.keyList ? s.keyList.fields : [s.f1], kv = ks.map(k => this.expr(k)); f.order = this.sorted(f); const i = f.order.findIndex(r => kv.every((k, j) => this.compare(r[f.d.keys[j]], k, 'key') === 0)); this.ind(s.hi, i < 0); if (i >= 0) { f.pos = i + 1; this.load(f, f.order[i]); } return; }
+      case 'SETLL': {
+        const f = this.file(s); if (up(s.f1) === '*LOVAL') { f.order = this.sorted(f); f.pos = 0; f.lost = false; return; }
+        /* with a key or key list: the first record whose leading key fields are equal or higher */
+        if (!s.f1 || s.f1[0] === '*') this.fail(s, 'only *LOVAL, a key or a key list is supported'); if (s.hi || s.lo || s.eq) this.fail(s, 'resulting indicators are not supported');
+        const kv = this.keyValues(s, f); f.order = this.sorted(f); const i = f.order.findIndex(r => this.compareKey(r, f, kv) >= 0); f.pos = i < 0 ? f.order.length : i; f.lost = false; return;
+      }
+      /* the next record if its leading key fields are equal, otherwise the indicator goes on and the fields keep their values */
+      case 'READE': {
+        const f = this.file(s); if (!s.f1) this.fail(s, 'READE without a key is not supported'); if (!s.eq) this.fail(s, 'READE needs an indicator'); if (f.lost) this.fail(s, 'position is unknown after a READE that found nothing');
+        const kv = this.keyValues(s, f); if (!f.order) f.order = this.sorted(f); const r = f.order[f.pos], hit = !!r && this.compareKey(r, f, kv) === 0; this.ind(s.eq, !hit); if (hit) { f.pos++; this.load(f, r); } else f.lost = true; return;
+      }
+      case 'READ': { const f = this.file(s); if (f.lost) this.fail(s, 'position is unknown after a READE that found nothing'); if (!f.order) f.order = this.sorted(f); const r = f.order[f.pos]; this.ind(s.eq, !r); if (r) { f.pos++; this.load(f, r); } return; }
+      case 'CHAIN': { const f = this.file(s), ks = s.keyList ? s.keyList.fields : [s.f1], kv = ks.map(k => this.expr(k)); f.order = this.sorted(f); const i = f.order.findIndex(r => kv.every((k, j) => this.compare(r[f.d.keys[j]], k, 'key') === 0)); this.ind(s.hi, i < 0); if (i >= 0) { f.pos = i + 1; f.lost = false; this.load(f, f.order[i]); } return; }
       case 'UPDATE': { const f = this.file(s); if (!f.cur) this.fail(s, 'no record was read'); for (const n of f.d.fields.keys()) f.cur[n] = this.v.get(n); f.cur = null; return; }
       case 'WRITE': {
         const pf = this.P.fileMap.get(s.io.file); if (pf && pf.device === 'PRINTER') { const r = this.m.reports.get(pf.name).get(s.io.format); if (!r) this.fail(s, 'no report format ' + s.io.format); this.m.spool.push({ program: this.name, report: pf.name, format: s.io.format, fields: Object.fromEntries(r.map(x => [x.name, show(this.v.get(x.name), this.t.get(x.name))])) }); return; }

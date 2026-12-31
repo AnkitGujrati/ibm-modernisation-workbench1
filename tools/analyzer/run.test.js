@@ -20,3 +20,20 @@ test('MOVE is right aligned and keeps the rest', () => { const g = run([['A', 4]
 test('GOTO skips to the tag', () => { const g = run([['A', 3, 0]], [C('', 'Z-ADD', '1', 'A'), C('', 'GOTO', 'FIN', ''), C('', 'Z-ADD', '2', 'A'), C('FIN', 'TAG', '', '')]); assert.equal(g('A'), '1'); });
 test('SELECT takes the first match only', () => { const g = run([['A', 5, 0], ['B', 5, 0]], [C('', 'Z-ADD', '300', 'A'), C('', 'SELECT', '', ''), C('A', 'WHENLE', '300', ''), C('', 'Z-ADD', '1', 'B'), C('A', 'WHENLE', '1000', ''), C('', 'Z-ADD', '2', 'B'), C('', 'ENDSL', '', '')]); assert.equal(g('B'), '1'); });
 test('an operation it does not know stops the run', () => { assert.throws(() => run([['A', 5, 0]], [C('', 'SQRT', '9', 'A')]), /not supported/); });
+/* SETLL with a key list and READE, on a table with the key G + N */
+const keyed = { base: new Map(), tables: new Map([['T1', { fields: new Map([['G', { type: 'packed(3:0)' }], ['N', { type: 'packed(3:0)' }], ['V', { type: 'char(1)' }]]), keys: ['G', 'N'] }]]) };
+const ROWS = [[2, 1, 'd'], [1, 9, 'c'], [1, 5, 'b'], [3, 1, 'e'], [1, 2, 'a']].map(([G, N, V]) => ({ G: String(G), N: String(N), V }));
+function keyedRun(calcs, file = '     FT1        IF   E           K DISK', rows = ROWS) {
+  const src = [file, D('KG', 3, 0), D('KN', 3, 0), D('CNT', 3, 0), D('SUM', 5, 0), C('KEY', 'KLIST', '', ''), C('', 'KFLD', '', 'KG'), C('', 'KFLD', '', 'KN'), ...calcs, C('', 'SETON', '', '').padEnd(70) + 'LR', C('', 'RETURN', '', '')].join('\n');
+  const m = new Machine(new Map([['T', src]]), keyed, new Map([['T1', rows]]), '20261224'); let p; const del = m.progs.delete.bind(m.progs); m.progs.delete = k => { p = m.progs.get(k); return del(k); }; m.call('T', []);
+  return n => { const v = p.v.get(n), t = p.t.get(n); return !t ? v : t.char ? v : require('./run.js').show(v, t); };
+}
+const E90 = (f1, op) => C(f1, op, 'T1', '').padEnd(74) + '90';
+const group = (g, n) => [C('', 'Z-ADD', String(g), 'KG'), C('', 'Z-ADD', String(n), 'KN'), C('KEY', 'SETLL', 'T1', ''), E90('KG', 'READE'), C('*IN90', 'DOWEQ', '*OFF', ''), C('', 'ADD', '1', 'CNT'), C('', 'ADD', 'N', 'SUM'), E90('KG', 'READE'), C('', 'ENDDO', '', '')];
+test('SETLL with a key list starts at the equal key, READE stops at the end of the group', () => { const g = keyedRun(group(1, 5)); assert.deepEqual([g('CNT'), g('SUM'), g('*IN90')], ['2', '14', '1']); });
+test('SETLL without an equal key starts at the next higher one', () => { const g = keyedRun(group(1, 3)); assert.deepEqual([g('CNT'), g('SUM')], ['2', '14']); });
+test('READE finds nothing when the next record is of another group, and keeps the fields', () => { const g = keyedRun([...group(1, 9), ...group(1, 10)]); assert.deepEqual([g('CNT'), g('SUM'), g('*IN90'), g('V')], ['1', '9', '1', 'c']); });
+test('READE finds nothing after the last record and in an empty table', () => { assert.equal(keyedRun(group(3, 2))('CNT'), '0'); assert.equal(keyedRun(group(4, 0))('CNT'), '0'); assert.equal(keyedRun(group(1, 0), undefined, [])('*IN90'), '1'); });
+test('a new SETLL reads the group again', () => { const g = keyedRun([...group(1, 0), ...group(1, 0)]); assert.deepEqual([g('CNT'), g('SUM')], ['6', '32']); });
+test('reading on after a READE that found nothing stops the run instead of guessing the position', () => { assert.throws(() => keyedRun([...group(1, 0), E90('', 'READ')]), /position is unknown/); assert.throws(() => keyedRun([...group(1, 0), E90('KG', 'READE')]), /position is unknown/); });
+test('SETLL and READE by key need a file opened by key', () => { assert.throws(() => keyedRun(group(1, 0), '     FT1        IF   E             DISK'), /not opened by key/); });
