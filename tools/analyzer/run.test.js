@@ -53,3 +53,7 @@ test('a message is built with text functions and put on a data queue', () => {
   const m = new Machine(new Map([['T', src]]), dds, new Map(), '20261224'); m.call('T', []); assert.deepEqual(m.queued, [{ queue: 'MYQ', library: '*LIBL', text: 'ab00042y' }]);
   const bad = new Machine(new Map([['T', src.replace("'xyz':2:1", "'xyz':3:2")]]), dds, new Map(), '20261224'); assert.throws(() => bad.call('T', []), /RNX0100/);
 });
+
+test('*DATE follows DATEDIT; without it the order is month, day, year', () => {
+  for (const [h, want] of [['', '12242026'], ['     H DATEDIT(*YMD)', '20261224'], ['     H DATEDIT(*DMY)', '24122026']]) { const src = [h, '     D D8              S              8P 0', C('', 'Z-ADD', '*DATE', 'D8'), C('', 'SETON', '', '').padEnd(70) + 'LR'].filter(Boolean).join('\n'), m = new Machine(new Map([['T', src]]), dds, new Map(), '20261224'); let p; const del = m.progs.delete.bind(m.progs); m.progs.delete = k => { p = m.progs.get(k); return del(k); }; m.call('T', []); assert.equal(require('./run.js').show(p.v.get('D8'), p.t.get('D8')), want); }
+});
