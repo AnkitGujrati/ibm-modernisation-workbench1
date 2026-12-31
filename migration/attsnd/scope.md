@@ -152,7 +152,7 @@ For Java:
 - The order depends on the answer to ATTSND-R21:
   - **(a) As now:** send, then save the ATSENT row. Saving first, without more, would lose a message without a trace.
   - **(b) Save first:** a new table keeps the messages, because ATSENT has no field for them. The ATSENT row and the message, marked as not yet sent, are saved in one `UnitOfWork`; then the message is put on the queue; then it is marked as sent. A run first sends what is not yet marked, in order and unchanged (same BODID, same creation time), counts it in its own total, and then compares the days. A stop between the queue and the mark sends the same message twice.
-- Answer (b) needs **only one run at a time**: a run cannot tell messages left by a broken run from those of a run that is still busy. A second run must end without sending. The guard must be released when a run breaks off.
+- **Only one run at a time**, with (a) as well as (b). For (b) this is essential: a run cannot tell messages left by a broken run from those of a run that is still busy. A second run must end without sending. The guard must be released when a run breaks off.
 - With (b), the layout of the new table and how long sent messages are kept in it are still open. The messages contain the reason, unless ATTSND-R26 is answered (b).
 - Database transactions need journaling: for ATSENT, and with (b) also for the new table. ATTBLD does not start journaling. Check it on the IBM i.
 
@@ -165,12 +165,13 @@ For Java:
 | The call to ATTSND | ATTSNDC line 7 |
 
 1. Let the last RPG run finish and check that it ended normally. Then hold the scheduled job.
-2. Give ATSENT to Java **with its rows**. Do not empty it or start a new one.
+2. Give ATSENT to Java **with its rows**. Do not empty it or start a new one. ASLAST in these rows is probably in the order month, day, year (12312026): take it over as a plain number, never convert it to a date or test it. A row keeps its value until the next message about that day. With answer (a) of ATTSND-R14 Java also writes the old order.
 3. Start Java. If no day changed since the last RPG run, the first run must send nothing; anything else is a fault. Test this on copies first.
-4. Schedule Java, with a guard against two runs at once. The RPG has none. With answer (b) of ATTSND-R21 the guard is a condition, not an extra.
+4. Schedule Java, with a guard against two runs at once. The RPG has none. Java needs the guard with either answer to ATTSND-R21.
 
 - **Do not run ATTSCHED again.** It would add the job a second time, and then two versions or two RPG runs can send at 20:00.
 - Holding the job does not stop someone from calling ATTSND or ATTSNDC directly. Whether to restrict them is a decision for a person.
 - **Going back:** stop Java, then release the RPG job on the same ATSENT. This works only if Java kept the codes and values above. With answer (b) of ATTSND-R21, first let Java send all messages that are not yet marked as sent: the RPG does not know the new table and would never send them. No program tests ASLAST, so another date there does no harm to ATTSND.
+- **Going back with answer (b) of ATTSND-R26:** the RPG compares the reason again and always sends it. It would send a `Change` with the readable reason for every day whose reason in ATDAY differs from ATSENT. Before releasing the RPG job, set ASREAS equal to ADREAS for every day with status `S` that is still in ATDAY and whose type is unchanged. That prevents this wave, but every later RPG message still contains the reason, so a person must first agree to that or have the RPG changed.
 - **Not decided:** how Java is scheduled, how it reaches the queue, and who sees the count or a failure (gap 7).
 - **Before the switch:** settle gaps 1, 3, 4, 5, 7 and 8. The emulator shows the messages, including the date of gap 3, but not a real queue, locks or how a real job reacts to an error.
