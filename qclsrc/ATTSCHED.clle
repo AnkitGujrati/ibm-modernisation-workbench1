@@ -1,0 +1,6 @@
+/* ATTSCHED - Job schedule of the attendance application: run once */
+             PGM
+             ADDJOBSCDE JOB(ATTSND) CMD(CALL PGM(ATTSNDC)) +
+                          FRQ(*WEEKLY) SCDDATE(*NONE) SCDDAY(*MON +
+                          *TUE *WED *THU *FRI) SCDTIME(200000)
+             ENDPGM

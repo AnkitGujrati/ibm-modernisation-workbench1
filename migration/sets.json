@@ -3,6 +3,7 @@
   "sets": {
     "payroll": { "title": "Payroll", "programs": ["EMPMNT", "PAYCALC", "PAYREG"] },
     "attendance": { "title": "Leave and WFH days", "programs": ["ATTMNU", "ATTENT", "ATTINQ", "ATTCNT", "ATTRPT"] },
+    "attendance-hr": { "title": "Leave and WFH days to HR", "programs": ["ATTSND"] },
     "ledger": { "title": "Ledger and sales", "programs": ["GLSUM", "GLTRIAL", "SLSCOM", "SLSSUM"] },
     "purchasing": { "title": "Purchase to payment", "programs": ["INVREO", "POCRT", "PORCV", "POLATE", "APMTCH", "APPAY", "VNDLST"] },
     "stock": { "title": "Stock and items", "programs": ["INVCNT", "INVTRF", "INVVAL", "ITMMNT", "ITMPRC"] },

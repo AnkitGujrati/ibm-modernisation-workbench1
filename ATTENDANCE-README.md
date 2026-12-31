@@ -10,6 +10,9 @@ The programs have not been compiled on an IBM i.
 | ATTINQ | Who took how many days; option 5 shows the months | ATTINQD | ATEMP |
 | ATTCNT | Counts the days of one person; called by ATTINQ and ATTRPT | - | ATDAY |
 | ATTRPT | Prints everyone, their months and the totals | ATTPRT | ATEMP |
+| ATTSND | Sends new, changed and deleted days to the HR system, one message each on data queue ATHRQ; job ATTSND, Mon to Fri at 20:00 | - | ATDAY, ATSENT |
+
+The messages have the shape of a STAR business object document (an application area, and a data area with a verb and a noun). STAR itself has standards for car dealers; attendance is not one of them, so this is an example in that style and not an official STAR message.
 
 ATTCNT and ATTRPT are fixed-format RPG IV, the other three are free-format.
 

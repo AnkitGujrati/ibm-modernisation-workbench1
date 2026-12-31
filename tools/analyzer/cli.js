@@ -132,7 +132,7 @@ if (['approve', 'stop', 'check'].includes(what)) {
     M = F.build(R); M.active = (F.active(M) || {}).flow || ''; M.rules = require('../flows/rules.js').collect(R, M);
     if (what === 'page') { const f = path.join(ROOT, 'migration/flows.html'); fs.writeFileSync(f, require('../flows/page.js').page(M, ids[0] || '')); console.log('written: migration/flows.html (' + M.flows.length + ' flows, ' + M.flows.filter(x => x.state === 'done').length + ' done)'); return; }
     if (what) die('use: flows, flows page [area], flows approve, flows stop or flows check <flow>');
-    for (const f of M.flows) console.log((f.suggested ? String(f.suggested).padStart(2) : ' -') + ' ' + f.id.padEnd(9) + f.state.padEnd(8) + f.size.padEnd(7) + f.title + '\n             starts: ' + f.starts.map(s => s.text).join('; ') + '\n             ' + f.programs.join(' ') + (f.writes.length ? '   changes ' + f.writes.join(', ') : '   only reads'));
+    for (const f of M.flows) console.log((f.suggested ? String(f.suggested).padStart(2) : ' -') + ' ' + f.id.padEnd(9) + f.state.padEnd(8) + f.size.padEnd(7) + f.title + '\n             starts: ' + f.starts.map(s => s.text).join('; ') + '\n             ' + f.programs.join(' ') + (f.writes.length ? '   changes ' + f.writes.join(', ') : '   only reads') + f.messages.map(m => '   ' + m.does + ' messages: ' + m.kind + ' ' + (m.queue || '(name set at run time)')).join(''));
     console.log(M.active ? 'Approved now: ' + M.active : 'No flow is approved.');
   },
   set(name) {

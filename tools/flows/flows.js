@@ -36,6 +36,17 @@ function outside(name, X) {
 }
 const condition = w => { const m = /^\w*OPT\w*\s*=\s*'?(\w+)'?$/i.exec(w[0] || ''); return m ? 'option ' + m[1] : w.length ? 'when ' + w.join(' and ') : ''; };
 
+/* programs of the IBM i that put a message on a queue or take one from it: the flow goes on in another job or another system */
+const QUEUES = { QSNDDTAQ: ['sends', 'data queue'], QRCVDTAQ: ['receives', 'data queue'], MQPUT: ['sends', 'IBM MQ queue'], MQPUT1: ['sends', 'IBM MQ queue'], MQGET: ['receives', 'IBM MQ queue'] };
+function messages(name, P) {
+  const text = v => { const m = /^'(.*)'$/.exec(String(v || '').trim()); return m ? m[1].trim() : ''; };
+  return P.calls.filter(c => c.external && QUEUES[String(c.name).toUpperCase()]).map(c => {
+    const [does, kind] = QUEUES[c.name.toUpperCase()], first = String((c.params || [])[0] || ''), x = P.vars.get(first.toUpperCase());
+    /* the queue name: written in the call, the start value of the field, or the only text that the program puts into it */
+    const set = P.stmts.filter(s => s.op === 'EVAL' && String(s.target).toUpperCase() === first.toUpperCase()).map(s => text(s.rhs)), inz = x && (/INZ\(('.*?')\)/i.exec(x.keywords || '') || [])[1];
+    return { program: name, line: c.line, does, kind: kind, queue: does && kind === 'data queue' ? text(first) || (set.length ? set.length === 1 ? set[0] : '' : text(inz)) : '' };
+  });
+}
 /* which programs are finished: everything in a set or flow whose result a person accepted */
 function finished(S, order) {
   const done = new Map(), started = new Set(), look = (key, programs) => { const d = path.join(ROOT, 'migration', key); if (!fs.existsSync(path.join(d, 'scope.md'))) return; started.add(key); const a = path.join(d, 'approvals.json'); if (fs.existsSync(a) && json(a).result) for (const p of programs) done.set(p, key); };
@@ -67,7 +78,7 @@ function build(R) {
     const progs = [...seen], main = P.get(r.roots[0]), files = progs.flatMap(n => R.G.progs.get(n).P.files.map(f => ({ n: f.name, k: kind(f.name) })));
     const reads = uniq(progs.flatMap(n => [...P.get(n).r.keys()])).sort(), writes = uniq(progs.flatMap(n => [...P.get(n).w.keys(), ...R.A.S.triggers.filter(t => P.get(n).w.has(t.table)).flatMap(t => t.writes)])).sort();
     const lines = progs.reduce((a, n) => a + R.G.progs.get(n).P.lines.length, 0), risks = uniq(progs.flatMap(n => P.get(n).risks)).sort();
-    return { id: r.roots[0].toLowerCase(), title: main.title, area: areaOf(r.roots[0]), areaKey: areaKey(r.roots[0]), roots: r.roots, starts: r.starts, steps, programs: progs, reads, writes, screens: uniq(files.filter(f => f.k === 'dspf').map(f => f.n)), reports: uniq(files.filter(f => f.k === 'prtf').map(f => f.n)), lines, decisions: progs.reduce((a, n) => a + P.get(n).rules + P.get(n).calcs, 0), risks };
+    return { id: r.roots[0].toLowerCase(), title: main.title, area: areaOf(r.roots[0]), areaKey: areaKey(r.roots[0]), roots: r.roots, starts: r.starts, steps, programs: progs, reads, writes, screens: uniq(files.filter(f => f.k === 'dspf').map(f => f.n)), reports: uniq(files.filter(f => f.k === 'prtf').map(f => f.n)), messages: progs.flatMap(n => messages(n, R.G.progs.get(n).P)), lines, decisions: progs.reduce((a, n) => a + P.get(n).rules + P.get(n).calcs, 0), risks };
   });
   const T = {}; for (const f of flows) for (const t of [...f.reads, ...f.writes]) T[t] = tableTitle(t);
   /* logs, number tables and postings that only the shared helpers write are not a reason to move two flows together */
@@ -79,9 +90,9 @@ function build(R) {
     f.feeds = uniq(f.writes.filter(t => !technical.has(t)).flatMap(t => flows.filter(g => g !== f && g.reads.includes(t)).map(g => g.id)));
     f.needs = uniq(f.reads.filter(t => !f.writes.includes(t) && !technical.has(t)).flatMap(t => flows.filter(g => g !== f && g.writes.includes(t)).map(g => g.id)));
     const own = f.programs.filter(p => !F.done.has(p) && !shared.has(p)); f.left = own; f.state = !own.length ? 'done' : F.started.has(f.id) ? 'started' : 'open';
-    f.effort = own.reduce((a, n) => a + 2 + P.get(n).rules + P.get(n).calcs, 0); f.coupling = f.together.reduce((a, x) => a + 1 + Math.min(3, x.flows.length), 0) + f.shares.length * 2; f.score = f.effort + f.coupling * 3;
+    f.effort = own.reduce((a, n) => a + 2 + P.get(n).rules + P.get(n).calcs, 0); f.coupling = f.together.reduce((a, x) => a + 1 + Math.min(3, x.flows.length), 0) + f.shares.length * 2; f.score = f.effort + f.coupling * 3 + f.messages.length * 6;
     f.size = f.effort <= 10 ? 'Small' : f.effort <= 25 ? 'Medium' : 'Large';
-    f.why = [f.writes.some(t => !technical.has(t)) ? (f.together.length ? 'changes ' + f.together.length + (f.together.length === 1 ? ' table' : ' tables') + ' that other flows change too' : 'the only flow that changes its tables') : f.writes.length ? 'only writes logs or postings through the shared helpers' : 'only reads, so it cannot damage data', own.length + (own.length === 1 ? ' program' : ' programs') + ' to move', f.shares.length ? 'shares programs with ' + f.shares.length + (f.shares.length === 1 ? ' other flow' : ' other flows') : 'shares no program with another flow'];
+    f.why = [f.writes.some(t => !technical.has(t)) ? (f.together.length ? 'changes ' + f.together.length + (f.together.length === 1 ? ' table' : ' tables') + ' that other flows change too' : 'the only flow that changes its tables') : f.writes.length ? 'only writes logs or postings through the shared helpers' : 'only reads, so it cannot damage data', own.length + (own.length === 1 ? ' program' : ' programs') + ' to move', f.shares.length ? 'shares programs with ' + f.shares.length + (f.shares.length === 1 ? ' other flow' : ' other flows') : 'shares no program with another flow', ...(f.messages.length ? ['exchanges messages with another system, which must be tested too'] : [])];
   }
   flows.sort((a, b) => (a.state === 'done') - (b.state === 'done') || a.score - b.score || a.id.localeCompare(b.id)); flows.filter(f => f.state !== 'done').forEach((f, i) => f.suggested = i + 1);
   const inFlow = new Set(flows.flatMap(f => f.programs)), facts = Object.fromEntries([...P.values()].map(p => [p.name, { title: p.title, area: areaOf(p.name), shared: shared.has(p.name), done: F.done.get(p.name) || '', effort: 2 + p.rules + p.calcs }]));

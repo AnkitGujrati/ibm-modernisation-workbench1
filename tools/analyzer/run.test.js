@@ -45,3 +45,11 @@ function viewRun(body, rows) { const src = ['     FMV        IF   E           K 
 const M = (NUM, REG, CHG = '2026-12-31') => ({ NUM: String(NUM), REG, CHG });
 test('a view is read in the order of its own key, with text in the order of the IBM i', () => { const m = new Machine(new Map([['T', '     FMV        IF   E           K DISK']]), VIEW, new Map([['M', [M(1, '9'), M(2, 'B'), M(3, 'b'), M(5, ''), M(4, 'B')]]]), '20261224'), P = m.progs; const del = P.delete.bind(P); let p; P.delete = k => { p = P.get(k); return del(k); }; m.sources.set('T', ['     FMV        IF   E           K DISK', C('*LOVAL', 'SETLL', 'MV', ''), C('', 'SETON', '', '').padEnd(70) + 'LR'].join('\n')); m.call('T', []); assert.deepEqual([...p.files.values()][0].order.map(r => m.rows('MV')[m.tables.get('M').indexOf(r)].NUM), ['5', '3', '2', '4', '1']); });
 test('a date is kept in the record; a program that uses it stops', () => { assert.equal(viewRun([], [M(1, 'A', '2026-02-28')]).rows('M')[0].CHG, '2026-02-28'); assert.throws(() => viewRun([C('CHG', 'IFEQ', "'x'", ''), C('', 'ENDIF', '', '')], [M(1, 'A')]), /dates are not supported/); });
+
+/* ---- text functions, start values and data queues ---- */
+test('a message is built with text functions and put on a data queue', () => {
+  const src = ["     D MSG             S            40A   INZ('ab')", "     D N               S              5P 0 INZ(42)", "     D LEN             S              5P 0", "     D Q               S             10A   INZ('MYQ')", "     D L               S             10A   INZ('*LIBL')",
+    '     C                   EVAL      MSG = %TRIM(MSG) + %EDITC(N:\'X\') +', "     C                             %SUBST('xyz':2:1)", '     C                   EVAL      LEN = %LEN(%TRIMR(MSG))', C('', 'CALL', "'QSNDDTAQ'", ''), C('', 'PARM', '', 'Q'), C('', 'PARM', '', 'L'), C('', 'PARM', '', 'LEN'), C('', 'PARM', '', 'MSG'), C('', 'SETON', '', '').padEnd(70) + 'LR'].join('\n');
+  const m = new Machine(new Map([['T', src]]), dds, new Map(), '20261224'); m.call('T', []); assert.deepEqual(m.queued, [{ queue: 'MYQ', library: '*LIBL', text: 'ab00042y' }]);
+  const bad = new Machine(new Map([['T', src.replace("'xyz':2:1", "'xyz':3:2")]]), dds, new Map(), '20261224'); assert.throws(() => bad.call('T', []), /RNX0100/);
+});

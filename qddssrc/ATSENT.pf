@@ -1,0 +1,12 @@
+     A* ATSENT - What was last sent to the HR system for each leave or WFH day
+     A                                      UNIQUE
+     A          R ATSENTR                   TEXT('Days sent to HR')
+     A            ASEMPN         7P 0       TEXT('Employee number')
+     A            ASDATE         8P 0       TEXT('Date yyyymmdd')
+     A            ASTYPE         1A         TEXT('Type last sent')
+     A            ASREAS        30A         TEXT('Reason last sent')
+     A            ASSTAT         1A         TEXT('S=Sent X=Cancelled')
+     A            ASCNT          5P 0       TEXT('Number of messages')
+     A            ASLAST         8P 0       TEXT('Last sent yyyymmdd')
+     A          K ASEMPN
+     A          K ASDATE

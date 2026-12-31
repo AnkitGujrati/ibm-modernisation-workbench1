@@ -1,0 +1,10 @@
+/* ATTSNDC - Send leave and WFH days to the HR system: started by the job scheduler */
+             PGM
+             DCL        VAR(&COUNT) TYPE(*DEC) LEN(5 0) VALUE(0)
+             DCL        VAR(&TEXT) TYPE(*CHAR) LEN(5)
+             ADDLIBLE   LIB(ATTDTA) POSITION(*LAST)
+             MONMSG     MSGID(CPF2103)
+             CALL       PGM(ATTSND) PARM(&COUNT)
+             CHGVAR     VAR(&TEXT) VALUE(&COUNT)
+             SNDPGMMSG  MSG('Messages sent to HR:' *BCAT &TEXT)
+             ENDPGM
