@@ -1,0 +1,1063 @@
+[
+ {
+  "id": "ATTCNT-R01",
+  "program": "ATTCNT",
+  "lines": [
+   5,
+   6,
+   9,
+   10,
+   11,
+   15,
+   16,
+   17,
+   18
+  ],
+  "quote": [
+   "PFROM         MULT      100           FRMDAT",
+   "PTO           MULT      100           TODAT",
+   "ADD       99            TODAT",
+   "DAYKEY        SETLL     ATDAY"
+  ],
+  "title": "Days are counted from the first month to the last month, both included",
+  "when": "The program is called with PFROM and PTO, packed(6:0) in the form yyyymm.",
+  "then": "FRMDAT = PFROM * 100 and TODAT = PTO * 100 + 99, both packed(8:0), so no digits are lost. Reading starts at the first ATDAY row with key (PEMP, FRMDAT) or higher. For 202604 to 202604 the limits are 20260400 and 20260499. The months are not checked: a month that does not exist has no rows, and PFROM later than PTO gives 0 and 0, without a message.",
+  "kind": "calculation"
+ },
+ {
+  "id": "ATTCNT-R02",
+  "program": "ATTCNT",
+  "lines": [
+   4,
+   18,
+   19,
+   20,
+   21,
+   22,
+   23,
+   30,
+   31
+  ],
+  "quote": [
+   "PEMP          READE     ATDAY",
+   "ADDATE        IFGT      TODAT",
+   "LEAVE"
+  ],
+  "title": "Only the days of the requested person are counted, up to the end of the last month",
+  "when": "ATDAY rows with ADEMPN = PEMP, in date order from the start position.",
+  "then": "Read row by row until there is no further row for PEMP (*IN90 on) or ADDATE > TODAT, then stop. The person is not looked up in ATEMP, so an unknown number gives 0 and 0. Rows are read without locks, so entries made at the same moment may or may not be counted.",
+  "kind": "data access"
+ },
+ {
+  "id": "ATTCNT-R03",
+  "program": "ATTCNT",
+  "lines": [
+   24,
+   25,
+   26
+  ],
+  "quote": [
+   "ADTYPE        IFEQ      'L'",
+   "ADD       1             PLEAV"
+  ],
+  "title": "Every leave record counts as one full day of leave",
+  "when": "A row in the range has ADTYPE = 'L'.",
+  "then": "PLEAV = PLEAV + 1, packed(5:0), whole days only. Weekdays are not checked, so a Saturday or Sunday row that was put into the table outside the entry screen is counted too. With one row per person and day the field cannot overflow.",
+  "kind": "calculation",
+  "question": "No payroll program reads these records, so leave recorded here has no effect on pay. Should leave affect pay, and how is that handled today?"
+ },
+ {
+  "id": "ATTCNT-R04",
+  "program": "ATTCNT",
+  "lines": [
+   27,
+   28,
+   29
+  ],
+  "quote": [
+   "ADTYPE        IFEQ      'W'",
+   "ADD       1             PWFH"
+  ],
+  "title": "Every work-from-home record counts as one full work-from-home day",
+  "when": "A row in the range has ADTYPE = 'W'.",
+  "then": "PWFH = PWFH + 1, packed(5:0), whole days only. Weekdays are not checked, as for leave.",
+  "kind": "calculation"
+ },
+ {
+  "id": "ATTCNT-R05",
+  "program": "ATTCNT",
+  "lines": [
+   24,
+   27,
+   30
+  ],
+  "quote": [
+   "ADTYPE        IFEQ      'L'",
+   "ADTYPE        IFEQ      'W'"
+  ],
+  "title": "A record with any other type is left out of the counts without a message",
+  "when": "A row in the range has an ADTYPE other than 'L' or 'W', for example blank or lower case.",
+  "then": "Neither counter changes and reading continues with the next row. The caller is not told. ATTENT only stores 'L' and 'W', so such a row can only come from outside the set.",
+  "kind": "routing"
+ },
+ {
+  "id": "ATTCNT-R06",
+  "program": "ATTCNT",
+  "lines": [
+   7,
+   8,
+   12,
+   13,
+   32,
+   33
+  ],
+  "quote": [
+   "Z-ADD     0             PLEAV",
+   "Z-ADD     0             PWFH",
+   "SETON"
+  ],
+  "title": "Every count starts again at zero and returns two numbers",
+  "when": "Every call.",
+  "then": "PLEAV and PWFH are set to 0 before reading, so an old value from the caller is never added to. At the end LR is set on and the program returns, so nothing is kept for the next call. No status or error is returned: no days found and an unknown person look the same.",
+  "kind": "technical"
+ },
+ {
+  "id": "ATTENT-R01",
+  "program": "ATTENT",
+  "lines": [
+   22,
+   23,
+   24,
+   25,
+   26,
+   34,
+   35
+  ],
+  "quote": [
+   "dou exitKey;",
+   "exfmt ENTRY;",
+   "leave;",
+   "*inlr = *on;"
+  ],
+  "title": "The entry screen returns after each entry until the user presses F3",
+  "when": "exitKey (indicator 3, F3) is on after the screen is read.",
+  "then": "Leave the loop, set LR on and return to the menu without checking or saving. Otherwise handle the entry and show the screen again. Every field keeps what was entered, so pressing Enter again repeats the same entry. The next time the program is opened the fields start empty.",
+  "kind": "routing",
+  "question": "Nothing in the programs limits who may enter, change or delete days, or for whom, and reasons can be sensitive (the sample data contains 'Sick'). Who may do and see what?"
+ },
+ {
+  "id": "ATTENT-R02",
+  "program": "ATTENT",
+  "lines": [
+   28,
+   29,
+   38,
+   39,
+   45,
+   52,
+   57,
+   61,
+   65,
+   69,
+   71
+  ],
+  "quote": [
+   "NMSG = *blanks;",
+   "if entryIsValid();",
+   "return *off;",
+   "return *on;"
+  ],
+  "title": "An entry is checked in a fixed order and only the first mistake is shown",
+  "when": "Enter is pressed on the screen.",
+  "then": "NMSG is cleared, then the checks run in this order: person, from date, to date, allowed period, date order, type. The first failure sets NMSG and nothing is saved. Only when all checks pass are the days processed. The reason is never checked, not even for being empty.",
+  "kind": "validation"
+ },
+ {
+  "id": "ATTENT-R03",
+  "program": "ATTENT",
+  "lines": [
+   41,
+   42,
+   43,
+   44,
+   45,
+   46,
+   47
+  ],
+  "quote": [
+   "chain (NEMPN) ATEMP;",
+   "if not %found(ATEMP);",
+   "NMSG = 'Employee not found';",
+   "NNAME = AENAME;"
+  ],
+  "title": "Days can only be entered for a person on the people list",
+  "when": "NEMPN packed(7:0) is looked up in ATEMP by key AEEMPN.",
+  "then": "Not found: NMSG = 'Employee not found', NNAME stays blank, nothing is saved. Found: NNAME = AENAME, shown on the screen even if a later check fails. An empty number is 0 and is looked up like any other.",
+  "kind": "validation",
+  "question": "No program adds or removes people, and payroll has a separate employee table (EMPMAST) that is not linked to this list. If a person is removed from the list, their days stay in the table but can no longer be shown, changed or deleted here. Who maintains the list, are the numbers the same people as in payroll, which table leads, and what should happen to the days of someone who leaves?"
+ },
+ {
+  "id": "ATTENT-R04",
+  "program": "ATTENT",
+  "lines": [
+   49,
+   50,
+   51,
+   52,
+   53,
+   54,
+   55,
+   56,
+   57,
+   58
+  ],
+  "quote": [
+   "test(de) *iso NFROM;",
+   "NMSG = 'From date is not a valid date';",
+   "test(de) *iso NTO;",
+   "NMSG = 'To date is not a valid date';"
+  ],
+  "title": "Both dates must exist in the calendar",
+  "when": "NFROM or NTO, numbers of 8 digits, is not a valid date in the form yyyymmdd. Empty (0) is not valid.",
+  "then": "NMSG = 'From date is not a valid date' or 'To date is not a valid date', with the from date tested first. Nothing is saved.",
+  "kind": "validation"
+ },
+ {
+  "id": "ATTENT-R05",
+  "program": "ATTENT",
+  "lines": [
+   13,
+   14,
+   59,
+   60,
+   61,
+   62
+  ],
+  "quote": [
+   "dcl-c FIRST_DAY 20260401;",
+   "dcl-c LAST_DAY 20261231;",
+   "if NFROM < FIRST_DAY or NTO > LAST_DAY;",
+   "NMSG = 'Dates must be from 20260401 to 20261231';"
+  ],
+  "title": "Days can only be entered from 1 April to 31 December 2026",
+  "when": "NFROM < 20260401 or NTO > 20261231. Together with the date order check this keeps both dates inside the period.",
+  "then": "NMSG = 'Dates must be from 20260401 to 20261231' and nothing is saved, not even the part of the range that lies inside the period. The limits are constants in the program.",
+  "kind": "validation",
+  "question": "The period is fixed in the code, so no day in 2027 can be recorded, and days before April 2026 cannot be corrected. Which period must the new version cover, should it become a setting, and is 2027 already needed?"
+ },
+ {
+  "id": "ATTENT-R06",
+  "program": "ATTENT",
+  "lines": [
+   63,
+   64,
+   65,
+   66
+  ],
+  "quote": [
+   "if NFROM > NTO;",
+   "NMSG = 'From date is after to date';"
+  ],
+  "title": "The from date may not be later than the to date",
+  "when": "NFROM > NTO, after the period check has passed.",
+  "then": "NMSG = 'From date is after to date' and nothing is saved. Equal dates are allowed and mean one day.",
+  "kind": "validation"
+ },
+ {
+  "id": "ATTENT-R07",
+  "program": "ATTENT",
+  "lines": [
+   67,
+   68,
+   69,
+   70
+  ],
+  "quote": [
+   "if NTYPE <> 'L' and NTYPE <> 'W' and NTYPE <> 'D';",
+   "NMSG = 'Type must be L, W or D';"
+  ],
+  "title": "The user must choose leave, work from home or delete",
+  "when": "NTYPE char(1) is not 'L', 'W' or 'D'. Empty is not accepted.",
+  "then": "NMSG = 'Type must be L, W or D' and nothing is saved. The comparison is exact, so a lower-case letter would be refused if it reached the program. To verify on the IBM i: the screen definition does not ask for lower case, so the workstation is expected to turn typed letters, including those of the reason, into capitals.",
+  "kind": "validation"
+ },
+ {
+  "id": "ATTENT-R08",
+  "program": "ATTENT",
+  "lines": [
+   15,
+   77,
+   78,
+   80,
+   82,
+   103,
+   104
+  ],
+  "quote": [
+   "dcl-c A_MONDAY d'2024-01-01';",
+   "dow day <= lastDay;",
+   "if %rem(%diff(day : A_MONDAY : *days) : 7) < 5;",
+   "day += %days(1);"
+  ],
+  "title": "Every Monday to Friday in the date range is processed; Saturdays and Sundays are skipped",
+  "when": "A valid entry. day runs from NFROM to NTO, both included, one calendar day at a time.",
+  "then": "The day is processed when the remainder of (days since Monday 2024-01-01) / 7 is below 5, so 0 is Monday and 4 is Friday. Remainders 5 and 6 are skipped without a message, also when deleting, so a weekend row that came from outside the screen cannot be removed here. The longest range, 20260401 to 20261231, has 197 working days.",
+  "kind": "calculation",
+  "question": "Public holidays are not known to the program, so a holiday inside a range is saved as a leave or work-from-home day. Is that accepted, or is a holiday calendar needed?"
+ },
+ {
+  "id": "ATTENT-R09",
+  "program": "ATTENT",
+  "lines": [
+   83,
+   84,
+   85,
+   94,
+   95,
+   96,
+   97,
+   98,
+   99
+  ],
+  "quote": [
+   "dayNumber = %dec(day : *iso);",
+   "chain (NEMPN : dayNumber) ATDAY;",
+   "elseif NTYPE <> 'D';",
+   "write ATDAYR;"
+  ],
+  "title": "A working day without a record gets a new one with the person, date, type and reason",
+  "when": "The day is a working day, no ATDAY row exists for (NEMPN, dayNumber), and NTYPE is 'L' or 'W'.",
+  "then": "Write one ATDAY row: ADEMPN = NEMPN, ADDATE = the day as the number yyyymmdd, packed(8:0), ADTYPE = NTYPE, ADREAS = NREAS char(30). All four fields are set, so nothing is left over from an earlier row. The same reason is stored on every day of the range.",
+  "kind": "data update",
+  "question": "Days count as soon as they are entered: no program approves them or compares them with an allowance or balance. Is approval or an allowance handled elsewhere, or should the new version do it?"
+ },
+ {
+  "id": "ATTENT-R10",
+  "program": "ATTENT",
+  "lines": [
+   84,
+   85,
+   86,
+   88,
+   89,
+   90,
+   91,
+   92
+  ],
+  "quote": [
+   "if %found(ATDAY);",
+   "ADTYPE = NTYPE;",
+   "ADREAS = NREAS;",
+   "update ATDAYR;"
+  ],
+  "title": "Entering a day that already exists replaces its type and reason without a warning",
+  "when": "The day is a working day, an ATDAY row exists for (NEMPN, dayNumber), and NTYPE is 'L' or 'W'.",
+  "then": "ADTYPE = NTYPE and ADREAS = NREAS, then update the row, even if nothing changes. An empty reason wipes the old one. The old values are not kept and the user is not told which days were replaced. A person can therefore have leave or work from home on a day, never both.",
+  "kind": "data update",
+  "question": "A new entry overwrites an existing leave or work-from-home day, including its reason, without a warning or a history. The README describes replacing as intended. Do users want a warning, a history, or neither?"
+ },
+ {
+  "id": "ATTENT-R11",
+  "program": "ATTENT",
+  "lines": [
+   84,
+   85,
+   86,
+   87,
+   94
+  ],
+  "quote": [
+   "if NTYPE = 'D';",
+   "delete ATDAYR;",
+   "elseif NTYPE <> 'D';"
+  ],
+  "title": "Choosing delete removes the person's records on the working days of the range",
+  "when": "NTYPE = 'D' and the day is a working day.",
+  "then": "An existing ATDAY row for (NEMPN, dayNumber) is deleted, whether it is leave or work from home. A day without a row is skipped. 'D' itself is never stored, and the reason on the screen is ignored.",
+  "kind": "data update",
+  "question": "Deleting happens as soon as Enter is pressed, without a confirmation, for leave and work-from-home days alike and for up to the whole period; the type D also stays on the screen for the next entry. Should the user confirm first?"
+ },
+ {
+  "id": "ATTENT-R12",
+  "program": "ATTENT",
+  "lines": [
+   76,
+   93,
+   100,
+   106,
+   107,
+   108,
+   109,
+   110
+  ],
+  "quote": [
+   "count += 1;",
+   "NMSG = %char(count) + ' days deleted';",
+   "NMSG = %char(count) + ' days saved';"
+  ],
+  "title": "After an entry the user sees how many days were saved or deleted",
+  "when": "The whole range has been processed.",
+  "then": "count, packed(5:0), starts at 0 and goes up by 1 for every row written, changed or deleted. NMSG = count + ' days deleted' for type 'D', otherwise count + ' days saved'. Changed days count as saved, new and replaced days are not told apart, skipped days are not mentioned, one day reads '1 days saved', and a weekend-only range gives '0 days saved'.",
+  "kind": "output"
+ },
+ {
+  "id": "ATTENT-R13",
+  "program": "ATTENT",
+  "lines": [
+   90,
+   98
+  ],
+  "quote": [
+   "ADREAS = NREAS;"
+  ],
+  "title": "The reason is stored with each day but is not shown or checked anywhere",
+  "when": "A day is saved with type 'L' or 'W'.",
+  "then": "ADREAS = NREAS char(30), free text, may be empty. No program in the set displays, prints or checks ADREAS, and the entry screen does not load existing days. No program lists the individual dates of a person.",
+  "kind": "data update",
+  "question": "The reason can be typed but never seen again in the application, and nobody can list a person's individual dates to check an entry. Who needs the reason, should it be required, and how are entries checked?"
+ },
+ {
+  "id": "ATTENT-R14",
+  "program": "ATTENT",
+  "lines": [
+   7,
+   80,
+   84,
+   87,
+   91,
+   99,
+   104
+  ],
+  "quote": [
+   "dcl-f ATDAY usage(*update : *output : *delete) keyed;",
+   "delete ATDAYR;",
+   "update ATDAYR;",
+   "write ATDAYR;"
+  ],
+  "title": "Each day is saved on its own, so an entry that fails halfway stays partly done",
+  "when": "The program or system fails while the range is being processed.",
+  "then": "There is no commit or rollback: days before the failure stay saved or deleted, the rest are untouched, and the message with the count is not shown. Entering the same range again completes it, because existing days are overwritten and missing days are skipped on delete.",
+  "kind": "technical",
+  "question": "A failure halfway leaves part of the range saved or deleted without telling the user how far it got. Should one entry be all or nothing in the new version? That differs from today, and it needs the table to be journaled on the IBM i, which the repository does not show."
+ },
+ {
+  "id": "ATTENT-R15",
+  "program": "ATTENT",
+  "lines": [
+   84,
+   87,
+   91,
+   94,
+   99
+  ],
+  "quote": [
+   "chain (NEMPN : dayNumber) ATDAY;",
+   "write ATDAYR;"
+  ],
+  "title": "When two users enter the same day, the last one wins or the program fails",
+  "when": "Two users save the same person and day at about the same time.",
+  "then": "An existing row is locked only from the chain to the update or delete, not while the screen is open, so the later entry silently replaces the earlier one. If the day is new and both users find no row, the second write breaks the unique key (ADEMPN, ADDATE). There is no error handling (no monitor or error extender) for this, nor for a row that stays locked by another job, so the program stops with a run-time error.",
+  "kind": "technical",
+  "question": "Today the later of two entries for the same day silently wins, and an exact clash or a locked record ends in a system error. What should the user see in the new version: a message to try again, or a warning that someone else changed the day?"
+ },
+ {
+  "id": "ATTINQ-R01",
+  "program": "ATTINQ",
+  "lines": [
+   25,
+   26,
+   32,
+   33,
+   38,
+   61
+  ],
+  "quote": [
+   "dcl-s fromMonth packed(6:0) inz(FIRST_MONTH);",
+   "dcl-s toMonth packed(6:0) inz(LAST_MONTH);",
+   "loadPeople();"
+  ],
+  "title": "The inquiry opens with everybody's days for April to December 2026",
+  "when": "The program is opened.",
+  "then": "fromMonth = 202604 and toMonth = 202612, and the list is loaded before the screen is first shown. LR is set on at the end, so a period chosen earlier is not remembered the next time.",
+  "kind": "routing"
+ },
+ {
+  "id": "ATTINQ-R02",
+  "program": "ATTINQ",
+  "lines": [
+   25,
+   26,
+   46,
+   47,
+   48,
+   49,
+   50,
+   51,
+   56,
+   57,
+   73,
+   74
+  ],
+  "quote": [
+   "if QFROM < FIRST_MONTH or QTO > LAST_MONTH or QFROM > QTO;",
+   "QMSG = 'Months must be from 202604 to 202612';",
+   "fromMonth = QFROM;",
+   "QFROM = fromMonth;"
+  ],
+  "title": "The user can choose the months, but only within April to December 2026 and in the right order",
+  "when": "Enter is pressed with QFROM and QTO, numbers of 6 digits in the form yyyymm.",
+  "then": "QFROM < 202604, QTO > 202612 or QFROM > QTO: QMSG = 'Months must be from 202604 to 202612', the last valid months are put back in the fields, and any options typed in the list are ignored and cleared. Otherwise fromMonth = QFROM and toMonth = QTO. The three tests together let only the months 04 to 12 of 2026 through.",
+  "kind": "validation",
+  "question": "Months outside April to December 2026 cannot be shown. When the first month is later than the last, the message still only names the allowed period, which does not explain the mistake. Which period must the new version cover, and may it give a separate message for the wrong order?"
+ },
+ {
+  "id": "ATTINQ-R03",
+  "program": "ATTINQ",
+  "lines": [
+   39,
+   40,
+   41,
+   42,
+   43,
+   44,
+   56,
+   57,
+   58,
+   59
+  ],
+  "quote": [
+   "dou exitKey;",
+   "exfmt PEOCTL;",
+   "if not exitKey;",
+   "loadPeople();"
+  ],
+  "title": "Every time the user presses Enter the list is counted again",
+  "when": "The people screen is read and F3 was not pressed.",
+  "then": "After the months and options are handled, the list is rebuilt from the tables, also after a month error, so it shows days entered in the meantime. F3 (indicator 3) leaves the program at once.",
+  "kind": "routing"
+ },
+ {
+  "id": "ATTINQ-R04",
+  "program": "ATTINQ",
+  "lines": [
+   18,
+   41,
+   42,
+   56,
+   57
+  ],
+  "quote": [
+   "cancelKey ind pos(12);",
+   "exfmt PEOCTL;",
+   "if not exitKey;"
+  ],
+  "title": "F12 on the people list does not go back; the list is only refreshed",
+  "when": "F12 is pressed on the people screen.",
+  "then": "The screen file allows F12 and sets cancelKey (indicator 12), but the program never tests it. The program carries on as after Enter and shows the list again. The screen text mentions only Enter and F3 there. To verify on the IBM i: F12 is defined as a key that sends no typed data, so months and options typed before it are expected to be ignored.",
+  "kind": "routing"
+ },
+ {
+  "id": "ATTINQ-R05",
+  "program": "ATTINQ",
+  "lines": [
+   76,
+   77,
+   78,
+   79,
+   80,
+   83,
+   84,
+   85,
+   86,
+   87,
+   88,
+   91,
+   92
+  ],
+  "quote": [
+   "setll *loval ATEMP;",
+   "countDays(employee : fromMonth : toMonth : leaveDays : wfhDays);",
+   "PLEAV = leaveDays;",
+   "write PEOSFL;"
+  ],
+  "title": "The list shows every person with their leave and work-from-home days in the chosen months",
+  "when": "For each ATEMP row in order of AEEMPN, up to the limit of the list.",
+  "then": "Call ATTCNT with the person, fromMonth and toMonth. Show number, name, department, leave days and work-from-home days, both packed(5:0). People without any days are shown with 0 and 0. Records in ATDAY of someone who is not in ATEMP are not shown.",
+  "kind": "output"
+ },
+ {
+  "id": "ATTINQ-R06",
+  "program": "ATTINQ",
+  "lines": [
+   27,
+   70,
+   78,
+   81
+  ],
+  "quote": [
+   "dcl-c PAGE_LIMIT 500;",
+   "dow not %eof(ATEMP) and rrn < PAGE_LIMIT;",
+   "rrn += 1;"
+  ],
+  "title": "The list stops after 500 people without a message",
+  "when": "ATEMP has more than 500 rows.",
+  "then": "Loading ends when rrn = 500. The people with the higher numbers are not shown and not in the totals, and nothing says so. Exactly 500 people are shown completely.",
+  "kind": "routing",
+  "question": "With more than 500 people the list and its totals are incomplete without a message, and differ from the printed report, which has no limit. How many people can there be, and may the new version drop the limit?"
+ },
+ {
+  "id": "ATTINQ-R07",
+  "program": "ATTINQ",
+  "lines": [
+   71,
+   72,
+   89,
+   90
+  ],
+  "quote": [
+   "TLEAV += leaveDays;",
+   "TWFH += wfhDays;"
+  ],
+  "title": "The totals below the list add up the days of the people listed",
+  "when": "Each time the list is loaded.",
+  "then": "TLEAV and TWFH, 5 digits without decimals, start at 0 and add leaveDays and wfhDays of every listed person. With at most 500 people and 197 working days each, one total stays at or below 98,500, so it fits. A total above 99,999, possible only with weekend rows from outside the screen, would stop the program with a run-time error.",
+  "kind": "calculation"
+ },
+ {
+  "id": "ATTINQ-R08",
+  "program": "ATTINQ",
+  "lines": [
+   52,
+   53,
+   54,
+   66,
+   67,
+   68,
+   69,
+   94
+  ],
+  "quote": [
+   "if peopleDsp;",
+   "peopleClr = *on;",
+   "peopleDsp = (rrn > 0);"
+  ],
+  "title": "With nobody on the people list the screen shows no lines and totals of zero",
+  "when": "ATEMP is empty.",
+  "then": "The old list is cleared first. peopleDsp stays off, so the list is not displayed and options are not read. There is no message.",
+  "kind": "output"
+ },
+ {
+  "id": "ATTINQ-R09",
+  "program": "ATTINQ",
+  "lines": [
+   82,
+   97,
+   98,
+   99,
+   100,
+   101,
+   102,
+   103,
+   104,
+   105,
+   106,
+   107,
+   108
+  ],
+  "quote": [
+   "POPT = ' ';",
+   "readc PEOSFL;",
+   "if POPT = '5';",
+   "showMonths();"
+  ],
+  "title": "Option 5 shows the months of a person; several people can be chosen at once",
+  "when": "The months are valid and one or more list lines were changed.",
+  "then": "Read the changed lines in list order. For POPT = '5' show the months of that person, then go on to the next changed line. A blank option does nothing, and the screen accepts only blank and 5. The newly entered months are used. Afterwards the list is reloaded and all options are blank again.",
+  "kind": "routing"
+ },
+ {
+  "id": "ATTINQ-R10",
+  "program": "ATTINQ",
+  "lines": [
+   102,
+   103,
+   104,
+   111,
+   130,
+   131,
+   132,
+   133
+  ],
+  "quote": [
+   "if exitKey;",
+   "return;",
+   "exfmt MONCTL;"
+  ],
+  "title": "On the months screen Enter and F12 go on; F3 leaves the inquiry completely",
+  "when": "A key is pressed on the months screen.",
+  "then": "Enter or F12: show the next chosen person, or return to the reloaded list when there is none. cancelKey is not tested, so both keys do the same. F3: stop handling options, do not reload the list, and end the program, so the user is back in the menu.",
+  "kind": "routing"
+ },
+ {
+  "id": "ATTINQ-R11",
+  "program": "ATTINQ",
+  "lines": [
+   98,
+   106,
+   118
+  ],
+  "quote": [
+   "readc PEOSFL;",
+   "employee = PEMPN;"
+  ],
+  "title": "The months shown are meant to be those of the person on the chosen line",
+  "when": "Option 5 on a line.",
+  "then": "employee = PEMPN, taken after READC of the changed line; the heading shows PEMPN and PNAME. PEMPN and PNAME are output-only fields in the list of screen file ATTINQD. The program relies on READC returning them. If it does not, they keep the values of the last person loaded.",
+  "kind": "technical",
+  "question": "The three screens compiled but have never been operated on an IBM i. This screen depends on the system giving back the display-only number and name of the chosen line; if it does not, option 5 shows the last person of the list for every choice. Can someone test option 5 on a person other than the last one before the Java is compared with it, and is there a live version with real data?"
+ },
+ {
+  "id": "ATTINQ-R12",
+  "program": "ATTINQ",
+  "lines": [
+   112,
+   113,
+   114,
+   115,
+   116,
+   119,
+   120,
+   121,
+   122,
+   123,
+   124,
+   125,
+   126,
+   127,
+   128
+  ],
+  "quote": [
+   "month = fromMonth;",
+   "dow month <= toMonth;",
+   "countDays(employee : month : month : leaveDays : wfhDays);",
+   "month += 1;"
+  ],
+  "title": "The months screen has one line for every chosen month, also when it has no days",
+  "when": "Months from fromMonth to toMonth, both included.",
+  "then": "For each month call ATTCNT with the same month as start and end, and show month, leave days and work-from-home days. Months with 0 and 0 are shown, unlike on the printed report. There is no total line. The next month is month + 1, packed(6:0), which works only inside one year: 202612 + 1 is 202613. The limits of the period prevent that today.",
+  "kind": "calculation"
+ },
+ {
+  "id": "ATTRPT-R01",
+  "program": "ATTRPT",
+  "lines": [
+   5,
+   6,
+   7,
+   8,
+   12,
+   17,
+   18
+  ],
+  "quote": [
+   "Z-ADD     PFROM         RFROM",
+   "Z-ADD     PTO           RTO",
+   "WRITE     ATHDR"
+  ],
+  "title": "The report covers the months it is given and prints them in the heading",
+  "when": "The program is called with PFROM and PTO, packed(6:0) in the form yyyymm.",
+  "then": "RFROM = PFROM and RTO = PTO, and the heading ATHDR with title, months, page number and column titles is printed first, before anybody is read. The months are not checked. With PFROM later than PTO everybody is printed with 0 and 0 and without months. The menu always passes 202604 and 202612.",
+  "kind": "output",
+  "question": "The repository does not show who receives this report, how often, or on which printer, and it lists named people with their leave. Who uses it, and who may see it?"
+ },
+ {
+  "id": "ATTRPT-R02",
+  "program": "ATTRPT",
+  "lines": [
+   13,
+   14,
+   15,
+   22,
+   25,
+   26,
+   44,
+   45
+  ],
+  "quote": [
+   "*LOVAL        SETLL     ATEMP",
+   "READ      ATEMP",
+   "ADD       1             TPEOP",
+   "WRITE     ATPER"
+  ],
+  "title": "Every person on the people list is printed, also without any days",
+  "when": "For each ATEMP row in order of AEEMPN. There is no limit on the number of people.",
+  "then": "Print one line ATPER with AEEMPN, AENAME, AEDEPT, RLEAV and RWFH, and add 1 to TPEOP. If ATEMP is empty, only the heading and a total line with zeros are printed. Records in ATDAY of someone who is not in ATEMP are not printed.",
+  "kind": "output"
+ },
+ {
+  "id": "ATTRPT-R03",
+  "program": "ATTRPT",
+  "lines": [
+   16,
+   17,
+   18,
+   19,
+   20,
+   21,
+   56,
+   57,
+   58,
+   59,
+   60,
+   61
+  ],
+  "quote": [
+   "CALL      'ATTCNT'      CNTPRM",
+   "Z-ADD     CLEAV         RLEAV",
+   "Z-ADD     CWFH          RWFH"
+  ],
+  "title": "The line of a person shows their leave and work-from-home days over the whole period",
+  "when": "For each person.",
+  "then": "Call ATTCNT with CEMP = AEEMPN, CFROM = PFROM and CTO = PTO. RLEAV = CLEAV and RWFH = CWFH, both 5 digits without decimals. ATTCNT sets both results on every call, so no value of the previous person is left.",
+  "kind": "calculation"
+ },
+ {
+  "id": "ATTRPT-R04",
+  "program": "ATTRPT",
+  "lines": [
+   9,
+   10,
+   11,
+   22,
+   23,
+   24,
+   46
+  ],
+  "quote": [
+   "ADD       1             TPEOP",
+   "ADD       CLEAV         TLEAV",
+   "ADD       CWFH          TWFH",
+   "WRITE     ATTOT"
+  ],
+  "title": "The report ends with the number of people and the total leave and work-from-home days",
+  "when": "After the last person.",
+  "then": "TPEOP, TLEAV and TWFH, 5 digits without decimals, start at 0. For each person add 1, CLEAV and CWFH of the whole period, not the month counts. Print ATTOT once. The fixed-format ADD loses the high digit without an error above 99,999 (default TRUNCNBR(*YES)).",
+  "kind": "calculation",
+  "question": "A total above 99,999 days would be printed with its first digit missing and no error. That needs more than 500 people who all have the same type on nearly every working day. May the new version simply allow larger totals?"
+ },
+ {
+  "id": "ATTRPT-R05",
+  "program": "ATTRPT",
+  "lines": [
+   28,
+   29,
+   30,
+   31,
+   32,
+   33,
+   34,
+   35,
+   36,
+   37,
+   38,
+   39,
+   40,
+   41,
+   42,
+   43
+  ],
+  "quote": [
+   "CURMON        DOWLE     PTO",
+   "CALL      'ATTCNT'      CNTPRM",
+   "CLEAV         IFGT      0",
+   "CWFH          ORGT      0",
+   "WRITE     ATMON"
+  ],
+  "title": "Below each person only the months with leave or work-from-home days are printed",
+  "when": "For each CURMON from PFROM to PTO: CLEAV > 0 or CWFH > 0 when ATTCNT is called for that single month.",
+  "then": "Print one line ATMON with RMON = CURMON, RMLEAV = CLEAV and RMWFH = CWFH. A month with 0 and 0 is skipped, unlike on the inquiry screen.",
+  "kind": "output"
+ },
+ {
+  "id": "ATTRPT-R06",
+  "program": "ATTRPT",
+  "lines": [
+   28,
+   29,
+   42
+  ],
+  "quote": [
+   "Z-ADD     PFROM         CURMON",
+   "ADD       1             CURMON"
+  ],
+  "title": "The report steps through the months by adding one to the month number",
+  "when": "The step from one month to the next.",
+  "then": "CURMON = CURMON + 1, packed(6:0). Inside one year this gives the next month. After 202612 comes 202613 up to 202699 and 202700 before 202701; those numbers have no days, so they are not printed and only cost extra calls. The menu passes a single year, so this does not happen today.",
+  "kind": "calculation"
+ },
+ {
+  "id": "ATTRPT-R07",
+  "program": "ATTRPT",
+  "lines": [
+   19,
+   33
+  ],
+  "quote": [
+   "CALL      'ATTCNT'      CNTPRM"
+  ],
+  "title": "The months of a person can differ from their total if days are entered while the report prints",
+  "when": "ATDAY changes for a person between the call for the whole period and the calls per month.",
+  "then": "The total and each month are counted by separate calls that read without locks, so they are not a picture of one moment. Without changes in between they agree.",
+  "kind": "technical"
+ },
+ {
+  "id": "ATTRPT-R08",
+  "program": "ATTRPT",
+  "lines": [
+   3,
+   25,
+   39,
+   46,
+   50,
+   51,
+   52,
+   53,
+   54,
+   55
+  ],
+  "quote": [
+   "OFLIND(*IN80)",
+   "*IN80         IFEQ      *ON",
+   "MOVE      *OFF          *IN80",
+   "EXSR      NEWPAG"
+  ],
+  "title": "When a page is full, the heading is printed again on a new page",
+  "when": "*IN80, set by the system at page overflow, is on just before a person line or a month line is printed.",
+  "then": "Print ATHDR, which skips to line 3 of the next page, and set *IN80 off. The months of a person can continue on the next page without the name being repeated. The total line ATTOT is printed without this check, so it can fall below the overflow line or on a page without a heading.",
+  "kind": "output"
+ },
+ {
+  "id": "ATTRPT-R09",
+  "program": "ATTRPT",
+  "lines": [
+   47,
+   48
+  ],
+  "quote": [
+   "SETON",
+   "RETURN"
+  ],
+  "title": "Each report is a separate run that changes nothing in the tables",
+  "when": "After the total line.",
+  "then": "Set LR on and return, so totals start again at 0 in the next run. Printing twice gives two reports; there is no record that a report was printed.",
+  "kind": "technical"
+ },
+ {
+  "id": "ATTMNU-R01",
+  "program": "ATTMNU",
+  "lines": [
+   21,
+   22,
+   23,
+   24,
+   25,
+   39,
+   41,
+   42
+  ],
+  "quote": [
+   "dou exitKey;",
+   "exfmt MENU;",
+   "leave;"
+  ],
+  "title": "The menu returns after each choice until the user presses F3",
+  "when": "exitKey (indicator 3, F3) is on after the menu is read.",
+  "then": "Leave the loop, set LR on and return, which ends the application. Otherwise handle the choice and show the menu again, with the last option number still filled in. No program in the set checks who the user is.",
+  "kind": "routing"
+ },
+ {
+  "id": "ATTMNU-R02",
+  "program": "ATTMNU",
+  "lines": [
+   7,
+   27,
+   28,
+   29,
+   30
+  ],
+  "quote": [
+   "when MOPT = 1;",
+   "enterDays();"
+  ],
+  "title": "Option 1 opens the entry of leave and work-from-home days",
+  "when": "MOPT = 1.",
+  "then": "Clear MMSG and call ATTENT without parameters. When it returns the menu is shown without a message.",
+  "kind": "routing"
+ },
+ {
+  "id": "ATTMNU-R03",
+  "program": "ATTMNU",
+  "lines": [
+   8,
+   27,
+   28,
+   31,
+   32
+  ],
+  "quote": [
+   "when MOPT = 2;",
+   "whoTookDays();"
+  ],
+  "title": "Option 2 opens the overview of who took how many days",
+  "when": "MOPT = 2.",
+  "then": "Clear MMSG and call ATTINQ without parameters. When it returns the menu is shown without a message.",
+  "kind": "routing"
+ },
+ {
+  "id": "ATTMNU-R04",
+  "program": "ATTMNU",
+  "lines": [
+   9,
+   10,
+   11,
+   12,
+   18,
+   19,
+   27,
+   28,
+   33,
+   34,
+   35
+  ],
+  "quote": [
+   "dcl-s fromMonth packed(6:0) inz(202604);",
+   "dcl-s toMonth packed(6:0) inz(202612);",
+   "printReport(fromMonth : toMonth);",
+   "MMSG = 'Report printed';"
+  ],
+  "title": "Option 3 prints the report, always for April to December 2026",
+  "when": "MOPT = 3.",
+  "then": "Call ATTRPT with 202604 and 202612, then set MMSG = 'Report printed'. The user cannot choose the months. The message only means that the program returned: it also appears when there are no people.",
+  "kind": "routing",
+  "question": "The report always covers April to December 2026, although the overview lets the user choose months. Which period should it cover from 2027, and should the user be able to choose it?"
+ },
+ {
+  "id": "ATTMNU-R05",
+  "program": "ATTMNU",
+  "lines": [
+   27,
+   28,
+   36,
+   37,
+   38
+  ],
+  "quote": [
+   "other;",
+   "MMSG = 'Choose an option from the list';"
+  ],
+  "title": "Any other choice shows a message",
+  "when": "MOPT is not 1, 2 or 3; an empty field is 0.",
+  "then": "MMSG = 'Choose an option from the list'. Nothing is called.",
+  "kind": "validation"
+ }
+]
