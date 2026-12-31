@@ -1,0 +1,7 @@
+{
+ "VNDLST-R01": { "decision": "keep", "note": "Java keeps the choice between active and all vendors. If no choice is given, it lists active vendors only." },
+ "VNDLST-R02": { "decision": "keep", "note": "Same as the RPG: vendors on hold stay out of the total when only active vendors are listed." },
+ "VNDLST-R07": { "decision": "change", "note": "Java shows the full amount and does not lose the first digits." },
+ "VNDLST-R09": { "decision": "keep", "note": "Java returns the vendor lines and the total now. The printed page, with headings, columns and page breaks, comes later." },
+ "VNDLST-R10": { "decision": "keep", "note": "Page breaks come later, together with the printed page. The page length is decided then." }
+}
