@@ -1,0 +1,20 @@
+[
+{"rule": "CUSTLST-R01", "java": ["CustomerListingService#customersByRegion", "CustomerListingService#list"], "tests": []},
+{"rule": "CUSTLST-R02", "java": ["CodePage37#compare", "InMemoryCustomerRepository#forEach", "JdbcCustomerRepository#forEach", "CustomerListingService#customersByRegion"], "tests": []},
+{"rule": "CUSTLST-R03", "java": ["CustomerListingPrinter#customerLine", "EditCodes#z", "EditCodes#j"], "tests": []},
+{"rule": "CUSTLST-R04", "java": ["CustomerListingService#regionTotal"], "tests": []},
+{"rule": "CUSTLST-R05", "java": ["CustomerListingService#customersByRegion", "CustomerListingPrinter#print", "CustomerListingPrinter#regionTotalLine"], "tests": []},
+{"rule": "CUSTLST-R06", "java": ["CustomerListingService#customersByRegion", "CustomerListingPrinter#print"], "tests": []},
+{"rule": "CUSTLST-R07", "java": ["CustomerListingService#list"], "tests": []},
+{"rule": "CUSTLST-R08", "java": ["CustomerListingService#customersByRegion", "RegionGroup#isWithoutRegion", "CustomerListingPrinter#regionTotalLine"], "tests": []},
+{"rule": "CUSTLST-R09", "java": ["CustomerListingService#customersByRegion", "CustomerListingService#list"], "tests": []},
+{"rule": "CUSTLST-R10", "java": ["CustomerListingPrinter#print", "CustomerListingPrinter#totalLine"], "tests": []},
+{"rule": "CUSTLST-R11", "java": ["CustomerListingService#addLosingHighDigits", "EditCodes#j"], "tests": []},
+{"rule": "CUSTLST-R12", "java": ["CustomerListingService#addLosingHighDigits"], "tests": []},
+{"rule": "CUSTLST-R13", "java": ["CustomerListingPrinter#print", "CustomerListingPrinter#printHeadings", "EditCodes#y", "DateOrder#format"], "tests": []},
+{"rule": "CUSTLST-R14", "java": ["CustomerListingPrinter#print", "Paper#isFull", "Paper#print", "Paper#moveDown"], "tests": []},
+{"rule": "CUSTLST-R15", "java": ["CustomerListingPrinter#print", "CustomerListingPrinter#printHeadings", "Paper#skipTo", "Paper#moveDown"], "tests": []},
+{"rule": "CUSTLST-R16", "java": ["CustomerListingService#list", "CustomerListingPrinter#print"], "tests": []},
+{"rule": "CUSTLST-R17", "java": ["CustomerListingService#list"], "tests": []},
+{"rule": "CUSTLST-R18", "java": ["CustomerLister#list", "JdbcCustomerRepository#readAll", "CustomerListingCli#run"], "tests": []}
+]
